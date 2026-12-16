@@ -1,0 +1,27 @@
+{
+  "name": "putback-mern",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Evidence-based infrastructure change management",
+  "type": "commonjs",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix client && npm install --prefix server",
+    "dev": "concurrently -k -n client,server \"npm run dev --prefix client\" \"npm run dev --prefix server\"",
+    "dev:client": "npm run dev --prefix client",
+    "dev:server": "npm run dev --prefix server",
+    "start": "npm run start --prefix server",
+    "test": "jest --runInBand",
+    "test:e2e": "playwright test",
+    "seed": "npm run seed --prefix server",
+    "build": "npm run build --prefix client"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "concurrently": "^9.2.1",
+    "jest": "^30.5.2",
+    "supertest": "^7.2.2"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}
