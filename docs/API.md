@@ -4,8 +4,12 @@
 
 ```
 Development:  http://localhost:5000/api
-Production:   https://putback-api.onrender.com/api
+Embarko:      https://<app-name>.embarko.app/api
+Render:       https://<your-render-service>.onrender.com/api
 ```
+
+When Express serves the React client on Embarko, the browser uses the relative
+`/api` path, so the API and frontend share the same origin.
 
 ## Authentication
 

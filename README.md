@@ -17,11 +17,20 @@ warning and reports the database as disconnected.
 ## Scripts
 
 - `npm run dev` — start client and API together
-- `npm run build` — build the Vite client
+- `npm run build` — install client/server packages and build the Vite client for deployment
 - `npm test` — run Jest/Supertest integration tests
 - `npm run test:e2e` — run Playwright tests when browser configuration is available
 - `npm run seed` — idempotently seed the demo users, eight services, synthetic Phase 6 changes,
   audit events, verification evidence and extension requests
+
+## Deployment
+
+The app can run as one Embarko Node service: Express serves the compiled
+React/Vite routes and the `/api` endpoints from the same origin, with MongoDB
+Atlas as the persistent database. The existing Vercel + Render option remains
+available. See [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) for the manual
+Embarko archive command, required environment settings and deployment checks.
+No deployment credentials belong in the repository or source archive.
 
 ## Synthetic seed and dashboard analytics
 

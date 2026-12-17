@@ -20,6 +20,27 @@ The configured Playwright E2E suite was not run in this final audit. Its
 smoke-spec and configuration exist, but automated E2E status remains
 unverified.
 
+## Embarko local deployment-package validation (17 December 2026)
+
+- `npm run build --prefix putback-deploy`: succeeded using the deployment
+  folder's root build/start manifest and nested client/server lockfiles. The
+  Vite JavaScript chunk is 924.60 kB and still raises its 500 kB advisory.
+- `npm test`: **5 suites and 36 tests passed**, including tests for SPA deep
+  link fallback, static asset serving and keeping unknown API routes as JSON
+  404 responses.
+- Local Express smoke check: `GET /login` returned `200 text/html`;
+  `GET /api/not-a-route` returned `404 application/json`.
+- The prepared `putback-deploy` folder contains 93 files. Environment files,
+  dependency directories, build output, Git data, Code0 metadata, docs and
+  tests were absent; the credential-pattern scan found no matches. Temporary
+  build dependencies and client output were removed after the build check.
+- The package installation reported zero dependency audit findings for both
+  nested packages. Client lint was not rerun for this deployment-only change;
+  the preceding lint result remains 0 errors and 14 warnings.
+
+No Embarko upload, deployment-token operation, production Atlas connection or
+live OpenRouter request was performed.
+
 ## Development database snapshot
 
 Read-only inspection of the configured development database `PutBack`

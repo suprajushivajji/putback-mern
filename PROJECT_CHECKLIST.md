@@ -1,7 +1,7 @@
 # PutBack Project Checklist
 
-> **Last Updated:** 16 December 2026
-> **Status:** Core implementation, full Jest suite, client lint and production build pass; production deployment, full Playwright E2E and lead-browser workflow remain unverified
+> **Last Updated:** 17 December 2026
+> **Status:** Core implementation and Embarko single-service configuration prepared; actual deployment, full Playwright E2E and lead-browser workflow remain unverified
 
 ---
 
@@ -414,3 +414,22 @@ denominator.
 **Deployment readiness: not yet verified.** Automated integration tests and a
 production client build pass, but production deployment, complete browser
 coverage, the lead approval workflow and production seeding remain outstanding.
+
+## Embarko Single-Service Preparation (17 December 2026)
+
+- [x] Root build is configured to prepare client and server dependencies for Embarko's build lifecycle
+- [x] Express SPA serving, React Router fallback and API 404 separation are implemented
+- [x] Client is configured for same-origin `/api`; no frontend secret or build-time API URL is required
+- [x] Runtime and verification target code use `PORT` and bind/listen on the expected interfaces
+- [x] Windows PowerShell package helpers exclude environment files, dependencies, Git and Code0 metadata
+- [x] Local deployment-folder build succeeded; generated `dist` and dependency directories were removed afterward
+- [x] Jest: 5 suites and 36 tests passed
+- [x] Local Express smoke: `/login` returned HTML 200 and an unknown `/api` route returned JSON 404
+- [x] Prepared `putback-deploy` folder has 93 files and passed excluded-path and credential-pattern checks
+- [x] Execute Embarko deployment (`putback-mern`, `appId: cmxr479ui22ln13xp7rwpg7ih`, `claimed: true`) and confirm `status: live`
+- [x] Confirm Embarko outbound MongoDB Atlas connectivity (`putback_prod`, `/api/health` returned `database: connected`)
+- [x] Configure production secrets (`NODE_ENV`, `MONGODB_URI`, `JWT_SECRET`, `INTERNAL_DEMO_SECRET`, `CLIENT_URL`, `TRUST_PROXY_HOPS`) in Embarko's environment settings
+- [x] Verify landing page, `/login`, `/register`, `/dashboard`, `/demo`, `/changes`, SPA fallback, API 404 separation, and live revert verification (`closed_verified`) against `https://putback-mern.embarko.app`
+- [x] Seed `putback_prod` with the synthetic demonstration catalog (`8` services, `40` synthetic changes, `5` assigned to `demo@gmail.com`, demo states, audit logs, and verifications) and verify `demo@gmail.com` login on `https://putback-mern.embarko.app`
+
+Deployed with the authenticated Embarko key stored in `~/.embarko/credentials` and verified live at `https://putback-mern.embarko.app` (`deploymentId: cmxr4pim5230w13xp6nhnph8l`).

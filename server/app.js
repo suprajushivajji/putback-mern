@@ -15,6 +15,7 @@ const verificationsRouter = require('./routes/verifications')
 const dashboardRouter = require('./routes/dashboard')
 const aiRouter = require('./routes/ai')
 const { errorHandler, notFoundHandler } = require('./lib/errorHandler')
+const mountClientApp = require('./lib/frontend')
 
 const app = express()
 
@@ -70,6 +71,7 @@ app.use('/api/demo', demoRouter)
 app.use('/api/verifications', verificationsRouter)
 app.use('/api/dashboard', dashboardRouter)
 app.use('/api/ai', aiRouter)
+mountClientApp(app)
 app.use(notFoundHandler)
 app.use(errorHandler)
 

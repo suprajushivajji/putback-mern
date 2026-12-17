@@ -123,6 +123,8 @@ seed has not been executed.
 
 Jest/Supertest tests use isolated MongoDB databases. Playwright smoke tests are
 configured in `client/e2e`; a final E2E run has not been completed. The
-production deployment target is a Vercel static client, Render Express API
-and MongoDB Atlas database named `putback_prod`; see
-[`DEPLOYMENT.md`](./DEPLOYMENT.md) for environment and operator steps.
+application can be deployed either as one Embarko Node service that serves the
+React build and Express API, or as a Vercel static client with a Render API.
+Both use MongoDB Atlas database `putback_prod`. Neither deployment has been
+verified in production; see [`DEPLOYMENT.md`](./DEPLOYMENT.md) for environment
+and operator steps.
