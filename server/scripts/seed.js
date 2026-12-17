@@ -51,7 +51,7 @@ function addHours(date, hours) {
 
 function getChangeSchedule(index, now) {
   if (index < 10) {
-    const requestedAt = addDays(now, -(index % 5))
+    const requestedAt = addDays(now, -(2 + (index % 5)))
     return {
       status: 'active',
       requestedAt,
@@ -114,9 +114,12 @@ async function seed() {
     if (!existing) {
       await User.create({
         ...seedUser,
+        synthetic: true,
         password: process.env.DEMO_SEED_PASSWORD || crypto.randomBytes(32).toString('base64url'),
       })
       createdUsers += 1
+    } else {
+      await User.updateOne({ _id: existing._id }, { $set: { synthetic: true } })
     }
   }
 
@@ -138,6 +141,7 @@ async function seed() {
         ...seedService,
         healthUrl,
         active: true,
+        synthetic: true,
         state: {
           debugEnabled: false,
           maintenanceEnabled: false,
@@ -154,16 +158,12 @@ async function seed() {
             ...seedService,
             healthUrl,
             active: true,
+            synthetic: true,
           },
         },
       )
     }
   }
-
-  await InfrastructureService.updateMany(
-    { key: { $nin: services.map((seedService) => seedService.key) } },
-    { $set: { active: false } },
-  )
 
   let createdDemoStates = 0
   for (const syntheticUser of [lead, ...engineers]) {
@@ -283,6 +283,7 @@ async function seed() {
     const updateTime = addHours(requestedAt, 1)
     const updateAuditId = `${seedId}-metadata-update`
     change.auditLog.push({
+      syntheticSeedId: updateAuditId,
       action: 'change_updated',
       actor: owner._id,
       timestamp: updateTime,
@@ -446,7 +447,7 @@ async function seed() {
         : undefined,
       [`${seedId}-verification_succeeded`]: schedule.closedAt || undefined,
       [`${seedId}-closed_verified`]: schedule.closedAt || undefined,
-      [`${seedId}-closed_unverified`]: schedule.closedAt || undefined,
+      [`${seedId}-closed-unverified`]: schedule.closedAt || undefined,
     }
     if (extension) {
       const extensionAction =
@@ -460,6 +461,20 @@ async function seed() {
     for (const audit of change.auditLog) {
       const timestamp = auditTimes[audit.syntheticSeedId]
       if (timestamp) audit.timestamp = timestamp
+    }
+    const metadataEvents = change.auditLog.filter(
+      (audit) =>
+        audit.synthetic &&
+        audit.action === 'change_updated' &&
+        (audit.syntheticSeedId === `${seedId}-metadata-update` ||
+          audit.details === 'Synthetic change metadata reviewed and rollback instructions confirmed.'),
+    )
+    if (metadataEvents.length) {
+      metadataEvents[0].syntheticSeedId = `${seedId}-metadata-update`
+      metadataEvents[0].timestamp = addHours(schedule.requestedAt, 1)
+      for (const duplicate of metadataEvents.slice(1)) {
+        change.auditLog.pull(duplicate._id)
+      }
     }
     await change.save()
 
@@ -536,10 +551,11 @@ async function seed() {
             : (change.revertCondition.expectedValue || 0) + 2
       }
     }
+    const historicalTimestamp = addDays(change.requestedAt, 1 + (index % 4))
     const timestamp =
       change.status === 'closed_verified'
         ? change.closedAt
-        : addDays(change.requestedAt, 1 + (index % 4))
+        : new Date(Math.min(historicalTimestamp.getTime(), now.getTime()))
     Object.assign(verification, {
       changeId: change._id,
       actor: change.owner,
@@ -670,9 +686,13 @@ async function seed() {
 
   const counts = {
     users: await User.countDocuments(),
-    syntheticUsers: await User.countDocuments({ email: { $in: users.map((seedUser) => seedUser.email) } }),
+    syntheticUsers: await User.countDocuments({
+      synthetic: true,
+      email: { $in: users.map((seedUser) => seedUser.email) },
+    }),
     services: await InfrastructureService.countDocuments(),
     activeServices: await InfrastructureService.countDocuments({ active: true }),
+    syntheticServices: await InfrastructureService.countDocuments({ synthetic: true }),
     demoStates: await DemoServiceState.countDocuments(),
     syntheticDemoStates: await DemoServiceState.countDocuments({ synthetic: true }),
     changes: await Change.countDocuments(),

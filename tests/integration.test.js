@@ -142,12 +142,24 @@ describe('PutBack Phase 5 integration', () => {
   })
 
   test('creates an active temporary change with an immutable revert condition', async () => {
+    await InfrastructureService.create({
+      name: 'API Gateway',
+      key: 'api-gateway',
+      target: 'api-gateway',
+      description: 'Integration test service catalog entry',
+      healthUrl: 'http://127.0.0.1/api/demo/internal/services/api-gateway/snapshot',
+      environment: 'production',
+      criticality: 'critical',
+      active: true,
+    })
     const response = await request(app)
       .post('/api/changes')
       .set('Authorization', `Bearer ${engineerToken}`)
       .send({
         title: 'Temporary API Gateway debug',
         description: 'Evidence-based revert test',
+        reason: 'Enable diagnostics during a controlled integration check.',
+        riskLevel: 'critical',
         changeType: 'debug_logging',
         target: 'api-gateway',
         currentValue: 'debug',
@@ -163,6 +175,20 @@ describe('PutBack Phase 5 integration', () => {
     expect(response.status).toBe(201)
     expect(response.body.data.status).toBe('active')
     engineerChange = response.body.data
+  })
+
+  test('filters changes by risk, service and service environment', async () => {
+    const response = await request(app)
+      .get('/api/changes?riskLevel=critical&target=api-gateway&environment=production')
+      .set('Authorization', `Bearer ${engineerToken}`)
+    expect(response.status).toBe(200)
+    expect(response.body.data.map((change) => changeId(change))).toContain(changeId(engineerChange))
+    expect(response.body.data.every((change) => change.riskLevel === 'critical')).toBe(true)
+
+    const invalid = await request(app)
+      .get('/api/changes?riskLevel=urgent')
+      .set('Authorization', `Bearer ${engineerToken}`)
+    expect(invalid.status).toBe(400)
   })
 
   test('failed verification remains active and is persisted with evidence', async () => {

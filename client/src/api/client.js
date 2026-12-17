@@ -16,6 +16,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('putback_token')
       localStorage.removeItem('putback_user')
+      window.dispatchEvent(new Event('putback:unauthorized'))
     }
     return Promise.reject(error)
   },

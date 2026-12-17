@@ -1,387 +1,299 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useAuth } from '../auth/AuthContext'
-import api from '../api/client'
-import { Clock3, ShieldCheck, TriangleAlert, Plus, Search } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  Activity,
+  ArrowRight,
+  BarChart3,
+  CalendarClock,
+  CheckCircle2,
+  Clock3,
+  CircleAlert,
+  FilePlus2,
+  Gauge,
+  RefreshCw,
+  ShieldCheck,
+  TriangleAlert,
+} from 'lucide-react'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import { Link } from 'react-router-dom'
 import { useDashboardAnalytics } from '../hooks/useDashboardAnalytics'
+import api from '../api/client'
+import { formatDate, apiError } from '../lib/format'
+import { useAuth } from '../auth/AuthContext'
+import { useToast } from '../components/ToastProvider'
+import { RiskBadge, StatusBadge } from '../components/ui/StatusBadge'
+import { listExtensions } from '../api/operations'
 
-const statusStyles = {
-  pending: 'border-sky-400/20 bg-sky-400/10 text-sky-300',
-  verified: 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300',
-  overdue: 'border-red-400/20 bg-red-400/10 text-red-300',
-  rolled_back: 'border-amber-400/20 bg-amber-400/10 text-amber-300',
-  closed: 'border-slate-400/20 bg-slate-400/10 text-slate-300',
+const chartColors = ['#34d6a0', '#f59e0b', '#ef6666', '#60a5fa', '#5eead4']
+const axisStyle = { fill: '#81909b', fontSize: 9, fontFamily: 'var(--font-mono)' }
+const tooltipStyle = { background: '#111a21', border: '1px solid #33424b', borderRadius: 7, color: '#e8eef2', fontSize: 10 }
+
+function MetricCard({ label, value, note, icon: Icon, tone }) {
+  return (
+    <article className={`metric-card${tone ? ` tone-${tone}` : ''}`}>
+      <div className="metric-card-header"><span>{label}</span><Icon className="metric-card-icon" size={15} /></div>
+      <div className="metric-card-value">{value ?? '—'}</div>
+      <div className="metric-card-foot">{note}</div>
+    </article>
+  )
+}
+
+function ChartEmpty({ text }) {
+  return <div className="empty-state"><Activity size={19} /><strong>No chart data yet</strong><span>{text}</span></div>
 }
 
 export default function DashboardPage() {
-  const { user, logout } = useAuth()
-  const {
-    summary,
-    trends,
-    riskDistribution,
-    upcomingExpiries,
-    recentActivity,
-    serviceBreakdown,
-    loading: analyticsLoading,
-    error: analyticsError,
-    reload: reloadAnalytics,
-  } = useDashboardAnalytics()
-  const [changes, setChanges] = useState([])
-  const [extensions, setExtensions] = useState([])
-  const [meta, setMeta] = useState({ page: 1, totalPages: 1, total: 0 })
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState('')
-  const [error, setError] = useState('')
-  const [showCreate, setShowCreate] = useState(false)
-  const [selected, setSelected] = useState(null)
-  const [demoStates, setDemoStates] = useState([])
-  const [form, setForm] = useState({
-    title: '',
-    description: '',
-    changeType: 'debug_logging',
-    target: 'api-gateway',
-    currentValue: 'debug',
-    previousValue: 'info',
-    expiresAt: new Date(Date.now() + 86400000).toISOString(),
-    rollbackInstructions: '',
-    revertField: 'debugEnabled',
-  })
+  const { user } = useAuth()
+  const toast = useToast()
+  const { summary, trends, riskDistribution, upcomingExpiries, recentActivity, serviceBreakdown, loading, error, reload } = useDashboardAnalytics()
+  const [overdue, setOverdue] = useState([])
+  const [verificationAttempts, setVerificationAttempts] = useState([])
+  const [pendingExtensions, setPendingExtensions] = useState([])
+  const [extraLoading, setExtraLoading] = useState(true)
+  const [extraError, setExtraError] = useState('')
 
-  async function load(page = 1) {
+  const loadExtras = useCallback(async () => {
+    setExtraLoading(true)
+    setExtraError('')
     try {
-      setError('')
-      const params = { page, limit: 20, ...(search ? { search } : {}), ...(status ? { status } : {}) }
-      const [changeResponse, demoResponse] = await Promise.all([
-        api.get('/changes', { params }),
-        api.get('/demo/services'),
+      const [overdueResponse, verificationResponse, extensionResponse] = await Promise.all([
+        api.get('/changes', { params: { status: 'overdue', limit: 5, sortBy: 'expiresAt', sortOrder: 'asc' } }),
+        api.get('/verifications', { params: { limit: 100 } }),
+        user?.role === 'team_lead' ? listExtensions({ status: 'pending', limit: 5 }) : Promise.resolve({ items: [] }),
       ])
-      setChanges(changeResponse.data.data)
-      setMeta(changeResponse.data.meta)
-      setDemoStates(demoResponse.data.data)
-      if (user.role === 'team_lead') {
-        const extensionResponse = await api.get('/extensions', { params: { status: 'pending' } })
-        setExtensions(extensionResponse.data.data)
-      }
-      await reloadAnalytics()
+      setOverdue(overdueResponse.data.data)
+      setVerificationAttempts(verificationResponse.data.data)
+      setPendingExtensions(extensionResponse.items)
     } catch (requestError) {
-      setError(requestError.response?.data?.error?.message || 'Unable to load dashboard')
+      setExtraError(apiError(requestError, 'Unable to load additional dashboard activity.'))
+    } finally {
+      setExtraLoading(false)
     }
-  }
+  }, [user?.role])
 
   useEffect(() => {
-    load()
-  }, [])
+    loadExtras()
+  }, [loadExtras])
 
-  const counts = useMemo(() => ({
-    active: changes.filter((item) => item.status === 'pending').length,
-    verified: changes.filter((item) => item.status === 'verified').length,
-    overdue: changes.filter((item) => item.expired || item.status === 'overdue').length,
-  }), [changes])
+  const trendData = useMemo(() => ['7d', '14d', '30d'].map((period) => ({
+    period,
+    created: trends?.[period]?.created || 0,
+    verified: trends?.[period]?.verified || 0,
+    unverified: trends?.[period]?.unverified || 0,
+  })), [trends])
 
-  async function createChange(event) {
-    event.preventDefault()
+  const verificationOutcomes = useMemo(() => {
+    const passed = verificationAttempts.filter((item) => item.passed).length
+    const failed = verificationAttempts.length - passed
+    return [{ name: 'Passed', value: passed }, { name: 'Failed', value: failed }]
+  }, [verificationAttempts])
+
+  async function refresh() {
     try {
-      const baselineState = demoStates.find((state) => state.serviceKey === form.target)
-      const replica = form.revertField === 'replicaCount'
-      const expectedValue = replica ? (baselineState?.baseline?.replicaCount || 3) : false
-      await api.post('/changes', {
-        ...form,
-        revertCondition: {
-          field: form.revertField,
-          expectedValue,
-          baselineValue: replica
-            ? (baselineState?.baseline?.replicaCount || 3)
-            : (baselineState?.baseline?.[form.revertField] ?? false),
-        },
-      })
-      setShowCreate(false)
-      await load()
-    } catch (requestError) {
-      setError(requestError.response?.data?.error?.message || 'Unable to create change')
+      await Promise.all([reload(), loadExtras()])
+      toast.success('Operational data refreshed.')
+    } catch {
+      toast.error('Some dashboard data could not be refreshed.')
     }
   }
 
-  async function action(actionName, changeId) {
-    try {
-      if (actionName === 'verify') await api.post(`/changes/${changeId}/verify`)
-      if (actionName === 'close') {
-        const reason = window.prompt('Reason for closing this change') || 'Closed through dashboard'
-        await api.post(`/changes/${changeId}/close`, { reason })
-      }
-      await load(meta.page)
-    } catch (requestError) {
-      setError(requestError.response?.data?.error?.message || 'Action failed')
-    }
-  }
-
-  async function requestExtension(changeId) {
-    const expires = window.prompt('New expiry (ISO 8601)', new Date(Date.now() + 172800000).toISOString())
-    if (!expires) return
-    const reason = window.prompt('Reason for extension') || 'Operational continuation needed'
-    try {
-      await api.post(`/changes/${changeId}/extensions`, { newExpiresAt: expires, reason })
-      await load(meta.page)
-    } catch (requestError) {
-      setError(requestError.response?.data?.error?.message || 'Extension request failed')
-    }
-  }
-
-  async function decideExtension(extensionId, actionName) {
-    try {
-      await api.patch(`/extensions/${extensionId}/review`, { action: actionName })
-      await load(meta.page)
-    } catch (requestError) {
-      setError(requestError.response?.data?.error?.message || 'Unable to update extension')
-    }
-  }
-
-  async function updateDemo(serviceKey, patch) {
-    try {
-      await api.patch(`/demo/services/${serviceKey}`, patch)
-      await load(meta.page)
-    } catch (requestError) {
-      setError(requestError.response?.data?.error?.message || 'Unable to update demo service')
-    }
-  }
-
-  async function forceClose(changeId) {
-    if (!window.confirm('Manual closure will be recorded as unverified. Continue?')) return
-    const reason = window.prompt('Closure reason') || ''
-    if (reason.trim().length < 10) {
-      setError('Closure reason must contain at least 10 characters')
-      return
-    }
-    try {
-      await api.post(`/changes/${changeId}/force-close`, { reason })
-      await load(meta.page)
-    } catch (requestError) {
-      setError(requestError.response?.data?.error?.message || 'Unable to force-close change')
-    }
-  }
+  const hasTrends = trendData.some((item) => item.created || item.verified || item.unverified)
 
   return (
-    <main className="min-h-screen bg-[#101413] text-slate-100">
-      <header className="flex items-center justify-between border-b border-white/10 px-5 py-4 md:px-8">
-        <div>
-          <p className="font-mono text-xs text-emerald-400">PUTBACK</p>
-          <p className="mt-1 text-sm text-slate-400">{user.fullName} / {user.role.replace('_', ' ')}</p>
+    <div>
+      <div className="page-heading">
+        <div><span className="eyebrow">Operational overview</span><h1>Change control</h1><p>Temporary changes, accountable owners and evidence-backed reversions in one workspace.</p></div>
+        <div className="page-heading-actions">
+          <button type="button" className="button button-secondary" onClick={refresh} disabled={loading || extraLoading}><RefreshCw size={14} /> Refresh</button>
+          <Link className="button button-primary" to="/changes/new"><FilePlus2 size={14} /> Create change</Link>
         </div>
-        <button onClick={logout} className="rounded-lg border border-white/10 px-3 py-2 text-sm hover:bg-white/5">Sign out</button>
-      </header>
-
-      <div className="mx-auto max-w-[1380px] px-5 py-7 md:px-8">
-        {error && <div role="alert" className="mb-5 rounded-lg border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-200">{error}</div>}
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-slate-500">Operations</p>
-            <h1 className="mt-2 text-3xl font-semibold">Change control</h1>
-          </div>
-          <button onClick={() => setShowCreate(true)} className="flex items-center gap-2 rounded-lg bg-emerald-400 px-4 py-2.5 font-semibold text-emerald-950">
-            <Plus size={17} /> New change
-          </button>
-        </div>
-
-        <section className="grid gap-3 sm:grid-cols-3">
-          {[
-            ['Active', summary?.activeChanges ?? counts.active, Clock3, 'text-sky-300'],
-            ['Verified closures', summary?.verifiedClosures ?? 0, ShieldCheck, 'text-emerald-300'],
-            ['Overdue', summary?.overdueChanges ?? counts.overdue, TriangleAlert, 'text-red-300'],
-          ].map(([label, count, Icon, color]) => (
-            <div key={label} className="rounded-xl border border-white/10 bg-[#171d1b] p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-400">{label}</span><Icon size={18} className={color} />
-              </div>
-              <p className="mt-4 text-3xl font-semibold">{count}</p>
-            </div>
-          ))}
-        </section>
-
-        <section className="mt-6 rounded-xl border border-white/10 bg-[#171d1b] p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-mono text-xs text-emerald-400">ANALYTICS</p>
-              <h2 className="mt-1 font-semibold">MongoDB overview</h2>
-            </div>
-            <button onClick={reloadAnalytics} className="rounded-lg border border-white/10 px-3 py-2 text-xs">Retry</button>
-          </div>
-          {analyticsLoading && <p className="mt-4 text-sm text-slate-400">Loading analytics...</p>}
-          {analyticsError && <div role="alert" className="mt-4 rounded-lg border border-red-400/20 bg-red-400/10 px-3 py-2 text-sm text-red-200">{analyticsError}</div>}
-          {!analyticsLoading && !analyticsError && (
-            summary ? (
-              <div className="mt-4 grid gap-3 md:grid-cols-3 xl:grid-cols-6">
-                {[
-                  ['Due 24h', summary.dueWithin24Hours],
-                  ['Unverified', summary.unverifiedClosures],
-                  ['Extensions', summary.pendingExtensionRequests],
-                  ['Success rate', `${summary.verificationSuccessRate}%`],
-                  ['Avg closure', `${summary.averageClosureDurationHours}h`],
-                  ['Total', summary.totalChanges],
-                ].map(([label, value]) => (
-                  <div key={label} className="rounded-lg border border-white/5 p-3">
-                    <p className="text-xs text-slate-500">{label}</p>
-                    <p className="mt-2 text-xl font-semibold">{value}</p>
-                  </div>
-                ))}
-              </div>
-            ) : <p className="mt-4 text-sm text-slate-500">No analytics available.</p>
-          )}
-          <div className="mt-4 grid gap-3 lg:grid-cols-3">
-            <div className="rounded-lg border border-white/5 p-3">
-              <p className="text-xs text-slate-500">Trends</p>
-              {trends ? <div className="mt-2 space-y-1 text-sm text-slate-300">{['7d','14d','30d'].map((period) => <p key={period}>{period}: {trends[period]?.created || 0} created / {trends[period]?.verified || 0} verified</p>)}</div> : <p className="mt-2 text-sm text-slate-500">No trend data.</p>}
-            </div>
-            <div className="rounded-lg border border-white/5 p-3">
-              <p className="text-xs text-slate-500">Risk distribution</p>
-              {riskDistribution.length ? <div className="mt-2 flex flex-wrap gap-2">{riskDistribution.map((item) => <span key={item.riskLevel} className="rounded border border-white/10 px-2 py-1 text-xs">{item.riskLevel}: {item.count}</span>)}</div> : <p className="mt-2 text-sm text-slate-500">No risk data.</p>}
-            </div>
-            <div className="rounded-lg border border-white/5 p-3">
-              <p className="text-xs text-slate-500">Upcoming expiries</p>
-              {upcomingExpiries.length ? <div className="mt-2 space-y-1">{upcomingExpiries.slice(0,5).map((change) => <p key={change._id} className="font-mono text-xs text-slate-300">{change.target} - {new Date(change.expiresAt).toLocaleString()}</p>)}</div> : <p className="mt-2 text-sm text-slate-500">No upcoming expiries.</p>}
-            </div>
-          </div>
-          {recentActivity.length > 0 && (
-            <div className="mt-4 rounded-lg border border-white/5 p-3">
-              <p className="text-xs text-slate-500">Recent activity</p>
-              <div className="mt-2 space-y-1">{recentActivity.slice(0,6).map((item,index) => <p key={`${item.type}-${index}`} className="text-xs text-slate-400"><span className="font-mono text-emerald-300">{item.type}</span> - {item.action || item.failureReason || 'verification attempt'} - {new Date(item.timestamp).toLocaleString()}</p>)}</div>
-            </div>
-          )}
-          {serviceBreakdown.length > 0 && (
-            <div className="mt-4 rounded-lg border border-white/5 p-3">
-              <p className="text-xs text-slate-500">Changes by service</p>
-              <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                {serviceBreakdown.map((service) => (
-                  <div key={service.serviceKey} className="rounded border border-white/5 px-3 py-2">
-                    <p className="font-mono text-xs text-slate-300">{service.serviceKey}</p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {service.total} total · {service.active} active · {service.verified} verified
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </section>
-
-        <section className="mt-6 rounded-xl border border-white/10 bg-[#171d1b] p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-mono text-xs text-emerald-400">ISOLATED DEMO LAB</p>
-              <h2 className="mt-1 font-semibold">Infrastructure state</h2>
-            </div>
-          </div>
-          <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {demoStates.map((state) => (
-              <div key={state.serviceKey} className="rounded-lg border border-white/5 p-3">
-                <p className="font-mono text-xs text-slate-300">{state.serviceKey}</p>
-                <div className="mt-3 space-y-2 text-xs">
-                  <label className="flex items-center justify-between text-slate-400">
-                    Debug
-                    <input type="checkbox" checked={state.debugEnabled} onChange={(event) => updateDemo(state.serviceKey, { debugEnabled: event.target.checked })} />
-                  </label>
-                  <label className="flex items-center justify-between text-slate-400">
-                    Maintenance
-                    <input type="checkbox" checked={state.maintenanceEnabled} onChange={(event) => updateDemo(state.serviceKey, { maintenanceEnabled: event.target.checked })} />
-                  </label>
-                  <label className="flex items-center justify-between text-slate-400">
-                    Feature flag
-                    <input type="checkbox" checked={state.featureFlagEnabled} onChange={(event) => updateDemo(state.serviceKey, { featureFlagEnabled: event.target.checked })} />
-                  </label>
-                  <label className="flex items-center justify-between text-slate-400">
-                    Replicas
-                    <input type="number" min="0" max="100" value={state.replicaCount} onChange={(event) => updateDemo(state.serviceKey, { replicaCount: Number(event.target.value) })} className="w-16 rounded border border-white/10 bg-black/20 px-2 py-1 text-right" />
-                  </label>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mt-6 rounded-xl border border-white/10 bg-[#171d1b]">
-          <div className="flex flex-wrap gap-3 border-b border-white/10 p-4">
-            <label className="relative min-w-64 flex-1">
-              <Search size={16} className="absolute left-3 top-3 text-slate-500" />
-              <input value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && load(1)} placeholder="Search title, description or target" className="w-full rounded-lg border border-white/10 bg-black/20 py-2.5 pl-9 pr-3 text-sm" />
-            </label>
-            <select value={status} onChange={(event) => { setStatus(event.target.value); }} className="rounded-lg border border-white/10 bg-[#171d1b] px-3 text-sm">
-              <option value="">All statuses</option>
-              {['pending', 'verified', 'overdue', 'rolled_back', 'closed'].map((value) => <option key={value} value={value}>{value}</option>)}
-            </select>
-            <button onClick={() => load(1)} className="rounded-lg border border-white/10 px-4 text-sm">Apply</button>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase text-slate-500">
-                <tr><th className="px-4 py-3">Change</th><th className="px-4 py-3">Target</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Expires</th><th className="px-4 py-3">Actions</th></tr>
-              </thead>
-              <tbody>
-                {changes.map((change) => (
-                  <tr key={change._id || change.id} className="border-t border-white/5">
-                    <td className="px-4 py-4"><button onClick={() => setSelected(change)} className="font-medium hover:text-emerald-300">{change.title}</button><p className="mt-1 text-xs text-slate-500">{change.owner?.fullName}</p></td>
-                    <td className="px-4 py-4 font-mono text-xs text-slate-300">{change.target}</td>
-                    <td className="px-4 py-4"><span className={`rounded-full border px-2 py-1 text-xs ${statusStyles[change.status]}`}>{change.status}</span></td>
-                    <td className="px-4 py-4 font-mono text-xs text-slate-400">{new Date(change.expiresAt).toLocaleString()}</td>
-                    <td className="px-4 py-4">
-                      <div className="flex gap-2">
-                        {change.status !== 'closed' && <button onClick={() => action('verify', change._id || change.id)} className="rounded-md border border-white/10 px-2 py-1 text-xs hover:bg-white/5">Verify</button>}
-                        {change.status !== 'closed' && <button onClick={() => requestExtension(change._id || change.id)} className="rounded-md border border-white/10 px-2 py-1 text-xs hover:bg-white/5">Extend</button>}
-                        {user.role === 'team_lead' && !['closed_verified', 'closed_unverified'].includes(change.status) && (
-                          <button onClick={() => forceClose(change._id || change.id)} className="rounded-md border border-red-400/20 px-2 py-1 text-xs text-red-300">Force close</button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {changes.length === 0 && <p className="px-4 py-10 text-center text-sm text-slate-500">No changes found.</p>}
-          </div>
-          <div className="flex items-center justify-between border-t border-white/10 px-4 py-3 text-xs text-slate-500">
-            <span>{meta.total} changes</span><div className="flex gap-2"><button disabled={meta.page <= 1} onClick={() => load(meta.page - 1)} className="rounded border border-white/10 px-2 py-1 disabled:opacity-40">Prev</button><span className="px-2 py-1">{meta.page}/{meta.totalPages}</span><button disabled={meta.page >= meta.totalPages} onClick={() => load(meta.page + 1)} className="rounded border border-white/10 px-2 py-1 disabled:opacity-40">Next</button></div>
-          </div>
-        </section>
-
-        {user.role === 'team_lead' && extensions.length > 0 && (
-          <section className="mt-6 rounded-xl border border-white/10 bg-[#171d1b] p-4">
-            <h2 className="font-semibold">Pending extensions</h2>
-            <div className="mt-3 space-y-2">
-              {extensions.map((item) => (
-                <div key={item._id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/5 px-3 py-3">
-                  <div><p className="text-sm">{item.changeTitle}</p><p className="mt-1 text-xs text-slate-500">{item.reason}</p></div>
-                  <div className="flex gap-2"><button onClick={() => decideExtension(item._id, 'approve')} className="rounded-md bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-emerald-950">Approve</button><button onClick={() => decideExtension(item._id, 'reject')} className="rounded-md border border-white/10 px-3 py-1.5 text-xs">Reject</button></div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {selected && (
-          <section className="mt-6 rounded-xl border border-white/10 bg-[#171d1b] p-5">
-            <div className="flex items-start justify-between"><div><p className="font-mono text-xs text-emerald-400">CHANGE DETAIL</p><h2 className="mt-2 text-xl font-semibold">{selected.title}</h2></div><button onClick={() => setSelected(null)} className="text-sm text-slate-400">Close</button></div>
-            <p className="mt-3 text-sm text-slate-400">{selected.description || 'No description.'}</p>
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">{[['Current', selected.currentValue], ['Previous', selected.previousValue], ['Target', selected.target]].map(([label, value]) => <div key={label} className="rounded-lg border border-white/5 p-3"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 font-mono text-sm">{value}</p></div>)}</div>
-            {selected.auditLog?.length > 0 && <div className="mt-5"><p className="mb-2 text-xs uppercase text-slate-500">Audit history</p>{selected.auditLog.slice().reverse().map((item, index) => <div key={index} className="border-t border-white/5 py-2 text-xs text-slate-400"><span className="font-mono text-emerald-300">{item.action}</span> - {item.details}</div>)}</div>}
-          </section>
-        )}
-
-        {showCreate && (
-          <div className="fixed inset-0 z-20 grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true">
-            <form onSubmit={createChange} className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border border-white/10 bg-[#171d1b] p-6">
-              <div className="flex justify-between"><h2 className="text-xl font-semibold">Create change</h2><button type="button" onClick={() => setShowCreate(false)} className="text-slate-400">Close</button></div>
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <label className="sm:col-span-2 text-sm">Title<input required className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} /></label>
-                <label className="sm:col-span-2 text-sm">Description<textarea className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></label>
-                <label className="text-sm">Change type<select className="mt-2 w-full rounded-lg border border-white/10 bg-[#171d1b] px-3 py-2.5" value={form.changeType} onChange={(event) => setForm({ ...form, changeType: event.target.value })}>{['debug_logging','maintenance_mode','feature_flag','server_replicas','other'].map((value) => <option key={value}>{value}</option>)}</select></label>
-                <label className="text-sm">Target<select className="mt-2 w-full rounded-lg border border-white/10 bg-[#171d1b] px-3 py-2.5" value={form.target} onChange={(event) => setForm({ ...form, target: event.target.value })}>{demoStates.map((state) => <option key={state.serviceKey} value={state.serviceKey}>{state.serviceKey}</option>)}</select></label>
-                <label className="text-sm">Revert condition<select className="mt-2 w-full rounded-lg border border-white/10 bg-[#171d1b] px-3 py-2.5" value={form.revertField} onChange={(event) => setForm({ ...form, revertField: event.target.value })}><option value="debugEnabled">debugEnabled = false</option><option value="maintenanceEnabled">maintenanceEnabled = false</option><option value="featureFlagEnabled">featureFlagEnabled = false</option><option value="replicaCount">replicaCount = baseline</option></select></label>
-                <label className="text-sm">Current value<input required className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5" value={form.currentValue} onChange={(event) => setForm({ ...form, currentValue: event.target.value })} /></label>
-                <label className="text-sm">Previous value<input required className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5" value={form.previousValue} onChange={(event) => setForm({ ...form, previousValue: event.target.value })} /></label>
-                <label className="sm:col-span-2 text-sm">Expires<input type="datetime-local" className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5" value={form.expiresAt.slice(0,16)} onChange={(event) => setForm({ ...form, expiresAt: new Date(event.target.value).toISOString() })} /></label>
-                <label className="sm:col-span-2 text-sm">Rollback instructions<textarea className="mt-2 w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5" value={form.rollbackInstructions} onChange={(event) => setForm({ ...form, rollbackInstructions: event.target.value })} /></label>
-              </div>
-              <button className="mt-5 w-full rounded-lg bg-emerald-400 px-4 py-2.5 font-semibold text-emerald-950">Create change</button>
-            </form>
-          </div>
-        )}
       </div>
-    </main>
+
+      {(error || extraError) && (
+        <div className="inline-alert" role="alert"><CircleAlert size={15} /><span>{error || extraError}</span><button type="button" className="button button-quiet button-small" onClick={refresh}>Retry</button></div>
+      )}
+
+      {loading && !summary ? (
+        <div className="metric-grid" aria-label="Loading analytics">{Array.from({ length: 6 }, (_, index) => <div className="metric-card" key={index}><div className="skeleton" /><div className="skeleton" style={{ width: '45%', marginTop: 18 }} /></div>)}</div>
+      ) : (
+        <section className="metric-grid" aria-label="Change metrics">
+          <MetricCard label="Total changes" value={summary?.totalChanges ?? 0} note="Records in your visibility scope" icon={Gauge} />
+          <MetricCard label="Active changes" value={summary?.activeChanges ?? 0} note="Includes active and overdue" icon={Activity} />
+          <MetricCard label="Due within 24h" value={summary?.dueWithin24Hours ?? 0} note="Upcoming expiry deadlines" icon={Clock3} tone={(summary?.dueWithin24Hours || 0) > 0 ? 'warning' : undefined} />
+          <MetricCard label="Overdue" value={summary?.overdueChanges ?? 0} note="Expiry is dynamically elapsed" icon={TriangleAlert} tone={(summary?.overdueChanges || 0) > 0 ? 'danger' : undefined} />
+          <MetricCard label="Verified closures" value={summary?.verifiedClosures ?? 0} note="Closed with observed evidence" icon={ShieldCheck} tone="success" />
+          <MetricCard label="Unverified closures" value={summary?.unverifiedClosures ?? 0} note="Manual closures are not verified" icon={CircleAlert} />
+        </section>
+      )}
+
+      <div className="dashboard-grid">
+        <section className="panel">
+          <header className="panel-header"><div><h2>Change activity</h2><p>Created and closed changes over rolling windows</p></div><span className="mono subtle">7 / 14 / 30 DAYS</span></header>
+          <div className="panel-body">
+            {loading ? <div className="loading-block"><div className="skeleton" /><div className="skeleton" /></div> : hasTrends ? (
+              <>
+                <div className="chart-wrap" role="img" aria-label="Change activity chart for the previous 7, 14 and 30 days">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={trendData} margin={{ top: 10, right: 6, left: -20, bottom: 0 }}>
+                      <CartesianGrid stroke="#24313a" strokeDasharray="3 4" vertical={false} />
+                      <XAxis dataKey="period" tick={axisStyle} axisLine={false} tickLine={false} />
+                      <YAxis allowDecimals={false} tick={axisStyle} axisLine={false} tickLine={false} />
+                      <Tooltip contentStyle={tooltipStyle} />
+                      <Legend wrapperStyle={{ fontSize: 9, color: '#a2afb9' }} />
+                      <Bar dataKey="created" fill="#60a5fa" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="verified" fill="#34d6a0" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="unverified" fill="#f59e0b" radius={[3, 3, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="chart-legend"><span><i style={{ background: '#60a5fa' }} /> Created</span><span><i style={{ background: '#34d6a0' }} /> Verified</span><span><i style={{ background: '#f59e0b' }} /> Unverified</span></div>
+              </>
+            ) : <ChartEmpty text="Change trends will appear after changes are recorded." />}
+          </div>
+        </section>
+
+        <section className="panel">
+          <header className="panel-header"><div><h2>Risk distribution</h2><p>Current change records by risk level</p></div><BarChart3 size={15} className="muted" /></header>
+          <div className="panel-body">
+            {loading ? <div className="skeleton" /> : riskDistribution.length ? (
+              <div className="chart-wrap" role="img" aria-label="Risk distribution chart">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={riskDistribution} dataKey="count" nameKey="riskLevel" innerRadius={58} outerRadius={83} paddingAngle={3} stroke="none">
+                      {riskDistribution.map((item, index) => <Cell key={item.riskLevel} fill={chartColors[index % chartColors.length]} />)}
+                    </Pie>
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Legend wrapperStyle={{ fontSize: 9, color: '#a2afb9' }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            ) : <ChartEmpty text="Risk labels will appear as changes are created." />}
+          </div>
+        </section>
+      </div>
+
+      <div className="dashboard-grid">
+        <section className="panel">
+          <header className="panel-header"><div><h2>Changes by service</h2><p>Counts grouped by infrastructure target</p></div><Link className="text-link" to="/changes">View ledger <ArrowRight size={13} /></Link></header>
+          <div className="panel-body">
+            {loading ? <div className="skeleton" /> : serviceBreakdown.length ? (
+              <div className="chart-wrap" role="img" aria-label="Changes by service chart">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={serviceBreakdown} layout="vertical" margin={{ top: 2, right: 12, left: 18, bottom: 0 }}>
+                    <CartesianGrid stroke="#24313a" strokeDasharray="3 4" horizontal={false} />
+                    <XAxis type="number" allowDecimals={false} tick={axisStyle} axisLine={false} tickLine={false} />
+                    <YAxis type="category" dataKey="serviceKey" width={104} tick={axisStyle} axisLine={false} tickLine={false} />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Bar dataKey="total" fill="#34d6a0" radius={[0, 3, 3, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : <ChartEmpty text="Service breakdown appears when changes are associated with targets." />}
+          </div>
+        </section>
+
+        <section className="panel">
+          <header className="panel-header"><div><h2>Verification outcomes</h2><p>Latest {verificationAttempts.length} persisted attempts</p></div><Link className="text-link" to="/verifications">Evidence <ArrowRight size={13} /></Link></header>
+          <div className="panel-body">
+            {extraLoading ? <div className="skeleton" /> : verificationAttempts.length ? (
+              <div className="chart-wrap" role="img" aria-label="Outcomes of latest verification attempts">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={verificationOutcomes} dataKey="value" nameKey="name" innerRadius={57} outerRadius={82} paddingAngle={4} stroke="none">
+                      {verificationOutcomes.map((item, index) => <Cell key={item.name} fill={index ? '#ef6666' : '#34d6a0'} />)}
+                    </Pie>
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Legend wrapperStyle={{ fontSize: 9, color: '#a2afb9' }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            ) : <ChartEmpty text="Verification outcomes appear after a verification attempt." />}
+          </div>
+        </section>
+      </div>
+
+      <div className="dashboard-lower-grid">
+        <section className="panel">
+          <header className="panel-header"><div><h2>Upcoming expiries</h2><p>Nearest active deadlines</p></div><CalendarClock size={15} className="muted" /></header>
+          <div className="panel-body">
+            {loading ? <div className="skeleton" /> : upcomingExpiries.length ? (
+              <div className="expiry-list">
+                {upcomingExpiries.slice(0, 5).map((change) => (
+                  <Link className="expiry-row" to={`/changes/${change._id}`} key={change._id}>
+                    <span className="activity-icon"><Clock3 size={14} /></span>
+                    <span className="expiry-copy"><strong>{change.title}</strong><small>{change.target} · {formatDate(change.expiresAt)}</small></span>
+                    <RiskBadge risk={change.riskLevel} />
+                  </Link>
+                ))}
+              </div>
+            ) : <ChartEmpty text="There are no upcoming expiry deadlines in this scope." />}
+          </div>
+        </section>
+
+        <section className="panel">
+          <header className="panel-header"><div><h2>Recent activity</h2><p>Persisted audit events and verification attempts</p></div><Link className="text-link" to="/audit">Audit log <ArrowRight size={13} /></Link></header>
+          <div className="panel-body">
+            {loading ? <div className="skeleton" /> : recentActivity.length ? (
+              <div className="activity-list">
+                {recentActivity.slice(0, 5).map((item, index) => {
+                  const change = item.changeId && typeof item.changeId === 'object' ? item.changeId : null
+                  const actor = item.actor && typeof item.actor === 'object' ? item.actor.fullName : 'System actor'
+                  return (
+                    <div className="activity-row" key={`${item.type}-${item._id || index}`}>
+                      <span className="activity-icon">{item.type === 'verification' ? <ShieldCheck size={14} /> : <CheckCircle2 size={14} />}</span>
+                      <span className="activity-copy"><strong>{item.action || (item.passed ? 'Verification passed' : 'Verification failed')}{change?.title ? ` · ${change.title}` : ''}</strong><small>{actor} · {item.synthetic ? 'Synthetic history' : item.type}</small></span>
+                      <span className="activity-time">{formatDate(item.timestamp, { dateStyle: 'short', timeStyle: 'short' })}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            ) : <ChartEmpty text="Activity appears as changes and verification attempts are recorded." />}
+          </div>
+        </section>
+
+        <section className="panel">
+          <header className="panel-header"><div><h2>Overdue changes</h2><p>Expiry passed; closure still required</p></div><span className="status-badge status-overdue"><span className="status-dot" />{summary?.overdueChanges || 0} overdue</span></header>
+          <div className="panel-body">
+            {extraLoading ? <div className="skeleton" /> : overdue.length ? (
+              <div className="expiry-list">
+                {overdue.slice(0, 5).map((change) => (
+                  <Link className="expiry-row" to={`/changes/${change._id}`} key={change._id}>
+                    <span className="activity-icon"><TriangleAlert size={14} /></span>
+                    <span className="expiry-copy"><strong>{change.title}</strong><small>{change.owner?.fullName || 'Owner'} · {change.target}</small></span>
+                    <span className="activity-time">{formatDate(change.expiresAt, { dateStyle: 'short' })}</span>
+                  </Link>
+                ))}
+              </div>
+            ) : <ChartEmpty text="No overdue changes. Keep temporary changes time-bounded." />}
+          </div>
+        </section>
+      </div>
+
+      {user?.role === 'team_lead' && (
+        <section className="panel pending-extensions-panel">
+          <header className="panel-header"><div><h2>Pending extension requests</h2><p>Lead approval required before an expiry is extended</p></div><Link className="text-link" to="/extensions">Review requests <ArrowRight size={13} /></Link></header>
+          <div className="panel-body">
+            {extraLoading ? <div className="skeleton" /> : pendingExtensions.length ? pendingExtensions.slice(0, 3).map((extension) => (
+              <div className="approval-card" key={extension._id}>
+                <div className="approval-card-header"><div><h3>{extension.changeTitle}</h3><p>Requested by {extension.requestedBy?.fullName || 'Engineer'}</p></div><StatusBadge status={extension.status} /></div>
+                <div className="approval-card-meta"><span>Proposed expiry · {formatDate(extension.newExpiresAt)}</span></div>
+                <p className="approval-card-reason">{extension.reason}</p>
+              </div>
+            )) : <ChartEmpty text="No extension approvals are waiting for review." />}
+          </div>
+        </section>
+      )}
+    </div>
   )
 }

@@ -1,7 +1,9 @@
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 
-export default function ProtectedRoute() {
+export default function ProtectedRoute({ roles }) {
   const { user } = useAuth()
-  return user ? <Outlet /> : <Navigate to="/login" replace />
+  if (!user) return <Navigate to="/login" replace />
+  if (roles && !roles.includes(user.role)) return <Navigate to="/dashboard" replace />
+  return <Outlet />
 }

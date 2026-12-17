@@ -609,16 +609,19 @@ Engineers receive only their owned change scope; team leads receive all changes.
 
 Metric definitions:
 
-- `activeChanges`: status in pending, active or overdue.
-- `dueWithin24Hours`: active/pending status and expiry in the next 24 hours.
-- `overdueChanges`: active/pending/overdue status and expiry before current time.
+- `activeChanges`: count of changes whose status is pending, active or overdue.
+- `dueWithin24Hours`: pending or active changes with expiry from now through the next 24 hours.
+- `overdueChanges`: pending, active or overdue changes with expiry before the current time; this is computed dynamically from `expiresAt`.
 - `verifiedClosures`: status is `closed_verified`.
 - `unverifiedClosures`: status is `closed_unverified`.
-- `verificationSuccessRate`: passed verification records divided by all verification records.
-- `averageClosureDurationHours`: closedAt minus requestedAt for closed records, divided by 3600000.
-- `trends`: created, verified and unverified change counts for 7, 14 and 30-day windows.
-- `riskDistribution`: change count grouped by riskLevel.
+- `pendingExtensionRequests`: count of changes with a pending extension request; duplicate pending requests per change are prevented by the extension API.
+- `verificationSuccessRate`: passed verification records divided by all scoped verification records, including explicitly marked synthetic seed history.
+- `averageClosureDurationHours`: mean of `closedAt - requestedAt` for closed records with both timestamps, divided by 3,600,000.
+- `trends`: change creation, verified closure and unverified closure counts over rolling 7-, 14- and 30-day windows.
+- `riskDistribution`: change count grouped by `riskLevel`; records without a value are grouped under `medium`.
 - `serviceBreakdown`: change totals and closure states grouped by target service key.
+- `upcoming-expiries`: active-scope changes with an expiry at or after the request time, ordered by earliest expiry.
+- `recent-activity`: most recent persisted audit events and verification attempts, combined and ordered by timestamp.
 
 Synthetic seed records are marked with `synthetic=true` and verification records
 also use `executionMode=synthetic`. Seeded evidence is not live HTTP evidence.

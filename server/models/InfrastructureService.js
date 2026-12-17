@@ -15,6 +15,7 @@ const infrastructureServiceSchema = new mongoose.Schema(
       enum: ['debugEnabled', 'maintenanceEnabled', 'featureFlagEnabled', 'replicaCount'],
     }],
     active: { type: Boolean, default: true },
+    synthetic: { type: Boolean, default: false, index: true },
   },
   { timestamps: true },
 )

@@ -292,25 +292,28 @@ Verified live workflow:
 - [x] Idempotent synthetic seed script
 - [x] Eight active infrastructure services with metadata
 - [x] 40 synthetic changes in the required distribution
-- [x] 25 synthetic verification attempts
+- [x] 37 synthetic verification attempts, including failed retries and synthetic timeout/network cases
 - [x] Eight extension requests: 3 pending, 3 approved, 2 rejected
-- [x] At least 75 synthetic audit events
+- [x] 165 synthetic audit events
 - [x] Per-user demo state persistence
 - [x] Dashboard summary, trends, risk, expiry, activity and service APIs
 - [x] Frontend analytics loading, error, retry and empty states
-- [x] Seed executed twice with zero duplicate synthetic records on the second pass
+- [x] Seed rerun twice with zero duplicate records; relative dates refreshed on existing synthetic records
 - [x] Live dashboard endpoint validation
-- [x] Existing integration suite rerun successfully
-- [x] Production build and frontend lint executed
+- [x] All six dashboard APIs validated against the connected development database
+- [x] Integration suite: 13 tests passed
+- [x] Production build succeeded; frontend lint completed with 0 errors and 6 warnings
 
 Verified database totals:
 
 - 6 users
+- 4 synthetic accounts: 1 team lead and 3 engineers
 - 15 infrastructure service documents, 8 active
+- 8 active synthetic catalog services
 - 48 persisted demo state documents
 - 41 changes, of which 40 are synthetic
-- 27 verification documents, of which 25 are synthetic
-- 117 audit documents, of which 113 are synthetic
+- 39 verification documents, of which 37 are synthetic
+- 169 audit documents, of which 165 are synthetic
 
 Verified synthetic distribution:
 
@@ -329,8 +332,12 @@ Verified live team-lead dashboard statistics:
 - 13 verified closures
 - 4 unverified closures
 - 3 pending extension requests
-- 77.8% verification success rate
+- 69.2% verification success rate
 - 85.5 average closure hours
+
+Database relationship checks found no orphan synthetic audit or verification
+references. Synthetic history contained no future timestamps. Manual
+`closed_unverified` records were excluded from verified-closure counts.
 
 ## Verified Implementation Results (16 December 2026)
 

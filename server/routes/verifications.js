@@ -10,13 +10,13 @@ router.get('/', async (req, res, next) => {
   try {
     const page = Math.min(Math.max(Number(req.query.page) || 1, 1), 10000)
     const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 100)
-    const query = {}
-    if (req.query.changeId) query.changeId = req.query.changeId
+    const changeFilter = {}
+    if (req.query.changeId) changeFilter._id = req.query.changeId
+    if (req.query.target) changeFilter.target = req.query.target
+    if (req.user.role !== 'team_lead') changeFilter.owner = req.user._id
+    const changeIds = await Change.find(changeFilter).distinct('_id')
+    const query = { changeId: { $in: changeIds } }
     if (req.query.passed !== undefined) query.passed = req.query.passed === 'true'
-    if (req.user.role !== 'team_lead') {
-      const owned = await Change.find({ owner: req.user._id }).select('_id')
-      query.changeId = { $in: owned.map((change) => change._id) }
-    }
     const [attempts, total] = await Promise.all([
       Verification.find(query)
         .populate('actor', 'fullName email role')
