@@ -1,8 +1,8 @@
-require('dotenv').config()
+require('dotenv').config({ quiet: true })
 
 const cors = require('cors')
 const express = require('express')
-const rateLimit = require('express-rate-limit')
+const { rateLimit } = require('express-rate-limit')
 const helmet = require('helmet')
 const healthRouter = require('./routes/health')
 const authRouter = require('./routes/auth')
@@ -13,9 +13,18 @@ const servicesRouter = require('./routes/services')
 const demoRouter = require('./routes/demo')
 const verificationsRouter = require('./routes/verifications')
 const dashboardRouter = require('./routes/dashboard')
+const aiRouter = require('./routes/ai')
 const { errorHandler, notFoundHandler } = require('./lib/errorHandler')
 
 const app = express()
+
+const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS)
+app.set(
+  'trust proxy',
+  Number.isInteger(trustProxyHops) && trustProxyHops >= 1 && trustProxyHops <= 5
+    ? trustProxyHops
+    : false,
+)
 
 app.use(helmet())
 app.use(
@@ -60,6 +69,7 @@ app.use('/api/services', servicesRouter)
 app.use('/api/demo', demoRouter)
 app.use('/api/verifications', verificationsRouter)
 app.use('/api/dashboard', dashboardRouter)
+app.use('/api/ai', aiRouter)
 app.use(notFoundHandler)
 app.use(errorHandler)
 

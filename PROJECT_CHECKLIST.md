@@ -1,7 +1,7 @@
 # PutBack Project Checklist
 
 > **Last Updated:** 16 December 2026
-> **Status:** Phase 3 and Phase 4 implementation verified; deployment and browser automation remain incomplete
+> **Status:** Core implementation, full Jest suite, client lint and production build pass; production deployment, full Playwright E2E and lead-browser workflow remain unverified
 
 ---
 
@@ -203,13 +203,20 @@
 
 ---
 
-## Optional: AI Risk Analysis (Post-MVP)
+## Phase 8: PutBack Intelligence (Implementation and tests verified)
 
-- [ ] OpenRouter client with free model
-- [ ] `POST /api/ai/risk-analysis` endpoint
-- [ ] Zod validation + rate limiting (10/hour/user)
-- [ ] Frontend: "Analyze Risk" button on change detail
-- [ ] Display risk level, recommendations, summary
+- [x] Server-only OpenRouter client restricted to `openrouter/free`
+- [x] Authenticated status and five analysis endpoints with strict request/response validation
+- [x] Persistent maximum five provider attempts/user/day and configurable 10/day global quota
+- [x] Timeout, redirect rejection, bounded output, caching and safe provider-error handling
+- [x] Deterministic fallbacks with explicit source attribution for every analysis type
+- [x] AIAnalysis persistence and persistent atomic AIUsage counters
+- [x] Explicit-click Intelligence, draft, change-detail and overdue-change UI integration
+- [x] Provider status is configuration-only; no automatic AI calls on page load
+- [x] Mocked AI test suite: 15 tests passed; no live OpenRouter request
+- [x] Provider prompt excludes all free-text and operational-value fields
+- [x] Frontend lint: 0 errors, 14 warnings; production build succeeded
+- [x] Full Jest suite: 4 suites and 34 tests passed
 
 ---
 
@@ -339,7 +346,29 @@ Database relationship checks found no orphan synthetic audit or verification
 references. Synthetic history contained no future timestamps. Manual
 `closed_unverified` records were excluded from verified-closure counts.
 
-## Verified Implementation Results (16 December 2026)
+## Phase 7: Premium Application Interface (Implementation present; broader UI audit open)
+
+- [x] Original graphite-and-emerald landing page and PutBack SVG branding
+- [x] Responsive login and engineer-only public registration screens
+- [x] Protected role-aware application shell and operational navigation
+- [x] API-backed dashboard, change ledger, create/detail, verification, Demo Lab, extension, audit and settings screens
+- [x] Search, risk, target/service and environment filters; permitted change edits now persist and create audit events
+- [x] Prevent public self-registration from assigning the team-lead role
+- [x] Browser smoke check for landing, login, registration and mobile navigation
+- [x] Focused responsive check on Change Ledger, Demo Lab and Intelligence at 390, 768, 1024 and 1440 CSS pixels
+- [x] At 390px the page does not pan horizontally; the ledger retains internal table scrolling
+- [x] Login and registration screenshots recaptured signed out in `docs/screenshots/`
+- [x] Full Jest suite: 4 suites and 34 tests passed
+- [x] Frontend lint completed with 0 errors and 14 warnings
+- [x] Production client build succeeded with a large-chunk advisory
+- [ ] Full Playwright E2E suite and all routes at every target width
+- [ ] Browser-test team-lead extension approvals and rejections
+- [ ] Complete interaction/console/network audit for every screen
+
+## Historical Initial Implementation Baseline (16 December 2026)
+
+The following records the initial implementation run and is retained for
+history; the current post-QA database snapshot is recorded in Phase 13 below.
 
 - Database seed: idempotent rerun created 0 additional users/services and preserved totals of 4 users and 8 services.
 - Database document counts: 4 users, 8 infrastructure services, 0 changes, 0 audit entries.
@@ -348,3 +377,40 @@ references. Synthetic history contained no future timestamps. Manual
 - Production build: Vite build succeeded.
 - Runtime health: `/api/health` returned healthy with MongoDB connected.
 - Remaining blockers: no verified Playwright browser suite, no deployment configuration execution, and no live OpenRouter requests.
+
+## Phase 13: Pre-Deployment Audit (Current Status)
+
+- [x] Reviewed current working tree, branch and existing uncommitted changes; no commit or push performed
+- [x] Production runtime guards, Render/Vercel configuration and safe-seed workflow documented
+- [x] Production seed requires a dedicated URI, exact `putback_prod` target and interactive confirmation
+- [x] Production seed unit guards pass; no production database was contacted or seeded
+- [x] Read-only development database count and relationship checks completed
+- [x] All six dashboard APIs returned 200 with live MongoDB-backed statistics
+- [x] Static security review finding fixed: AI provider prompts exclude untrusted free text and operational values
+- [x] Security regression test confirms sentinel values do not reach mocked OpenRouter prompts
+- [x] Full Jest suite: 4 suites, 34 tests passed
+- [x] Client lint: 0 errors, 14 warnings
+- [x] Production client build succeeded; Vite reports a 924.62 kB minified JavaScript chunk
+- [x] Responsive smoke measurements completed for Change Ledger, Demo Lab and Intelligence at 390, 768, 1024 and 1440 CSS pixels
+- [x] Signed-out login and registration screenshots saved
+- [ ] Full Playwright E2E suite and complete all-route interaction audit
+- [ ] Lead-browser extension approval/rejection workflow
+- [ ] Run dependency audit and review any reported advisories
+- [ ] Deploy and verify the actual Render/Vercel/Atlas configuration
+- [ ] Run the production demo seed after explicit operator review and confirmation
+
+Current read-only development database totals: 7 users (5 synthetic), 15
+services (8 synthetic), 56 demo states (40 synthetic), 42 changes (40
+synthetic), 41 verifications (37 synthetic), 177 audit events (170 synthetic),
+0 AI analyses and 0 AI usage records. The database is `PutBack`, not
+`putback_prod`; no production seed counts are claimed.
+
+Current team-lead dashboard snapshot: 42 total changes, 24 active-scope, 6 due
+within 24 hours, 8 overdue, 14 verified closures, 4 unverified closures, 3
+pending extensions, 68.3% verification success rate and 80.5 average closure
+hours. Seeded synthetic verification attempts are included in the success-rate
+denominator.
+
+**Deployment readiness: not yet verified.** Automated integration tests and a
+production client build pass, but production deployment, complete browser
+coverage, the lead approval workflow and production seeding remain outstanding.

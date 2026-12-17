@@ -14,10 +14,10 @@ layouts are included in the project.
 | Supahero | https://supahero.io/ | Hero-section composition and first-screen hierarchy. |
 | 3dicons | https://3dicons.co/ | Optional 3D icon reference. No assets are included; verify an asset's specific license before use. |
 
-The browser could load Supahero and 3dicons during review. Direct browser
-navigation to Scrolltide, Navbar Gallery, Footer Design, CTA Gallery, and
-Refero Styles failed in this environment; their public pages were checked using
-search-result previews. Access can vary by region, network, or browser.
+During the Phase 7 browser review, only 3dicons loaded successfully. Direct
+navigation to Scrolltide, Navbar Gallery, Footer Design, CTA Gallery, Refero
+Styles, and Supahero failed in this environment. No assets were downloaded or
+used. Access can vary by region, network, or browser.
 
 PutBack's chosen direction remains original: graphite surfaces, emerald status
 accents, professional typography, data-first layouts, and subtle motion.

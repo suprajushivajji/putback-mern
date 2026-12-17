@@ -85,3 +85,20 @@ export async function listDashboardData() {
     services: data(services),
   }
 }
+
+export async function getAIStatus() {
+  return data(await api.get('/ai/status'))
+}
+
+const aiEndpoints = new Set([
+  'risk-analysis',
+  'rollback-plan',
+  'verification-recommendation',
+  'overdue-analysis',
+  'change-summary',
+])
+
+export async function requestAIAnalysis(endpoint, payload) {
+  if (!aiEndpoints.has(endpoint)) throw new Error('Unsupported analysis type.')
+  return data(await api.post(`/ai/${endpoint}`, payload))
+}

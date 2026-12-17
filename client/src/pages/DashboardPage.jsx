@@ -34,6 +34,7 @@ import { useAuth } from '../auth/AuthContext'
 import { useToast } from '../components/ToastProvider'
 import { RiskBadge, StatusBadge } from '../components/ui/StatusBadge'
 import { listExtensions } from '../api/operations'
+import AIAnalysisActions from '../components/AIAnalysisActions'
 
 const chartColors = ['#34d6a0', '#f59e0b', '#ef6666', '#60a5fa', '#5eead4']
 const axisStyle = { fill: '#81909b', fontSize: 9, fontFamily: 'var(--font-mono)' }
@@ -268,11 +269,14 @@ export default function DashboardPage() {
             {extraLoading ? <div className="skeleton" /> : overdue.length ? (
               <div className="expiry-list">
                 {overdue.slice(0, 5).map((change) => (
-                  <Link className="expiry-row" to={`/changes/${change._id}`} key={change._id}>
-                    <span className="activity-icon"><TriangleAlert size={14} /></span>
-                    <span className="expiry-copy"><strong>{change.title}</strong><small>{change.owner?.fullName || 'Owner'} · {change.target}</small></span>
-                    <span className="activity-time">{formatDate(change.expiresAt, { dateStyle: 'short' })}</span>
-                  </Link>
+                  <div className="overdue-row-with-ai" key={change._id}>
+                    <Link className="expiry-row" to={`/changes/${change._id}`}>
+                      <span className="activity-icon"><TriangleAlert size={14} /></span>
+                      <span className="expiry-copy"><strong>{change.title}</strong><small>{change.owner?.fullName || 'Owner'} · {change.target}</small></span>
+                      <span className="activity-time">{formatDate(change.expiresAt, { dateStyle: 'short' })}</span>
+                    </Link>
+                    <AIAnalysisActions compact changeId={change._id} analyses={['overdue_analysis']} title={`Impact · ${change.title}`} />
+                  </div>
                 ))}
               </div>
             ) : <ChartEmpty text="No overdue changes. Keep temporary changes time-bounded." />}

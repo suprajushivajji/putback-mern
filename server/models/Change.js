@@ -54,6 +54,12 @@ const changeSchema = new mongoose.Schema(
     syntheticSeedId: { type: String, trim: true, index: true },
     riskLevel: { type: String, enum: ['low', 'medium', 'high', 'critical'], default: 'medium' },
     closureReason: { type: String, trim: true, maxlength: 500 },
+    environment: {
+      type: String,
+      enum: ['production', 'staging', 'development'],
+      default: 'production',
+    },
+    tags: [{ type: String, trim: true, maxlength: 50 }],
     changeType: {
       type: String,
       enum: ['debug_logging', 'maintenance_mode', 'feature_flag', 'server_replicas', 'other'],

@@ -327,7 +327,7 @@ export default function LandingPage() {
                 [Layers3, 'React + Vite'], [Cloud, 'Express REST API'], [Database, 'MongoDB + Mongoose'],
                 [LockKeyhole, 'JWT + role controls'], [ShieldCheck, 'Server-side HTTP checks'],
               ].map(([Icon, label]) => <span className="tech-pill" key={label}><Icon size={15} />{label}</span>)}
-              <span className="tech-pill"><Sparkles size={15} />Optional free-model AI · unavailable during this phase</span>
+              <span className="tech-pill"><Sparkles size={15} />Optional AI recommendations · never in the verification path</span>
             </div>
           </div>
         </section>

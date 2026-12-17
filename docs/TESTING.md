@@ -1,105 +1,123 @@
-# PutBack Testing
+# Testing and Validation
 
-## Integration Tests
+## Automated checks
 
-Run:
+Latest validation after the AI prompt privacy fix and responsive CSS change:
 
-```bash
+- `npm test`: **4 suites, 34 tests passed**. Integration tests use isolated
+  databases (`putback_integration_test` and `putback_ai_test`) derived from
+  `MONGODB_URI`; they do not target the configured development database.
+- `npm test -- --runTestsByPath tests/ai.test.js`: **1 suite, 15 tests passed**.
+  OpenRouter responses are mocked; no live provider call was made.
+- `npm run lint --prefix client`: **0 errors, 14 warnings**. Warnings cover
+  existing React effect/memoization and fast-refresh rules.
+- `npm run build`: **succeeded**. Vite reports a 924.62 kB minified JavaScript
+  chunk, above its 500 kB advisory threshold.
+- Production runtime configuration and production-seed guard tests are part
+  of the full Jest run. They do not connect to `putback_prod`.
+
+The configured Playwright E2E suite was not run in this final audit. Its
+smoke-spec and configuration exist, but automated E2E status remains
+unverified.
+
+## Development database snapshot
+
+Read-only inspection of the configured development database `PutBack`
+reported:
+
+| Collection | Total | Synthetic |
+|---|---:|---:|
+| Users | 7 | 5 |
+| Infrastructure services | 15 | 8 |
+| Demo service states | 56 | 40 |
+| Changes | 42 | 40 |
+| Verification attempts | 41 | 37 |
+| Audit events | 177 | 170 |
+| AI analyses | 0 | 0 |
+| AI usage counters | 0 | 0 |
+
+These are current development totals, not production seed counts. They include
+the four Phase 6 demo accounts, the separate synthetic engineer demo account,
+and live QA workflow records. No passwords, tokens or database credentials
+are recorded here.
+
+Relationship checks found zero missing references among change owners and
+services, audit actors and changes, verification actors and changes, demo-state
+owners and services, or extension requesters/reviewers. The eight extension
+requests were distributed as 3 pending, 3 approved and 2 rejected. Manual
+closures remained `closed_unverified`.
+
+The development seed was run twice during the earlier Phase 6 validation; the
+second run created no duplicates. The production seed was not run.
+
+## Dashboard API snapshot
+
+The six dashboard endpoints were queried read-only with a team-lead-scoped
+token against the connected development database. All returned HTTP 200.
+Current results:
+
+- 42 total changes; 24 active-scope changes; 6 due within 24 hours; 8 overdue.
+- 14 verified closures; 4 unverified closures; 3 pending extension requests.
+- Verification success rate: 68.3%; average closure duration: 80.5 hours.
+- Trends: 7 days = 18 created / 1 verified / 0 unverified; 14 days = 22 / 1 /
+  0; 30 days = 42 / 13 / 4.
+- Risk distribution: 18 medium, 16 high and 8 critical.
+- Service breakdown includes all eight seeded service keys.
+
+These figures are a time-specific database snapshot. `activeChanges` includes
+pending, active and overdue records; overdue is derived from open status and
+`expiresAt < now`. Verified closure counts only `closed_verified`, not manual
+closures. Verification success rate includes synthetic verification history.
+
+## Manual browser validation
+
+The local application was used to perform the engineer verification workflow:
+
+1. Enable API Gateway debug in the per-user Demo Lab.
+2. Verify while the state differed from the saved baseline; the failed attempt
+   was recorded and the change stayed active.
+3. Restore the baseline in the Demo Lab and verify again; the change closed as
+   `closed_verified`.
+4. Confirm both attempts and corresponding audit history were persisted.
+5. Confirm an expired browser token receives 401 and the UI returns to login.
+
+The Change Ledger, Demo Lab and PutBack Intelligence pages were measured at
+requested CSS widths of 390, 768, 1024 and 1440 pixels. At 390px the page
+cannot pan horizontally, the global search is hidden, and the ledger's
+internal table remains horizontally scrollable. This focused matrix does not
+cover every route at every width.
+
+The engineer was denied access to the lead-only Extension Approvals route.
+The lead approval/rejection workflow was not browser-tested in this audit.
+A rapid route sweep reached the configured global rate limit and received
+transient 429 responses; the production limit was not raised for testing.
+
+Screenshots are saved in `docs/screenshots/`. Login and registration captures
+show signed-out forms. The extension-access screenshot documents the
+engineer's expected role denial, not the team-lead interface.
+
+## Security regression and provider limits
+
+A static security review found that free-text change values could contain
+unlabeled credentials and bypass the previous redaction before an explicit AI
+request. Provider context now contains allowlisted metadata only. The AI test
+suite asserts that unique sentinel values in title, description, reason,
+current/previous value, rollback instructions and expected value are absent
+from the mocked provider prompt.
+
+No live OpenRouter requests were made. No production deployment or production
+seed was executed. Production seed unit guards verify the environment and
+confirmation requirements, but the seed has not been exercised against a
+database.
+
+## Reproducible commands
+
+```powershell
 npm test
-```
-
-The Jest/Supertest suite uses an isolated MongoDB database derived from
-`MONGODB_URI`. It covers authentication, change authorization, failed and
-successful verification, timeout and redirect handling, invalid responses,
-duplicate closure, concurrent verification, manual closure and extensions.
-
-## Seed Validation
-
-Run:
-
-```bash
-npm run seed
-npm run seed
-```
-
-The seed is idempotent. It uses deterministic IDs for synthetic changes,
-extensions, verifications and audits, refreshes synthetic relative timestamps,
-and preserves unrelated user-created records. Two
-consecutive validation runs created zero additional records because this
-database already contained the seeded dataset. The script refuses to run unless
-`NODE_ENV=development` and the connected database matches `SEED_DATABASE_NAME`
-(default `PutBack`).
-
-Synthetic evidence is explicitly labeled in verification records with
-`synthetic=true` and `executionMode=synthetic`. It must not be represented as
-a live HTTP verification.
-
-## Seeded Dataset
-
-Verified Phase 6 totals:
-
-- 6 total users
-- 4 synthetic-seed user accounts
-- 15 infrastructure service documents
-- 8 active infrastructure services
-- 8 synthetic catalog services
-- 48 demo state documents
-- 32 synthetic demo states
-- 41 total changes
-- 40 synthetic changes
-- 39 total verification records
-- 37 synthetic verification records
-- 169 total audit records
-- 165 synthetic audit records
-
-Synthetic change distribution:
-
-- 10 active not due within 24 hours
-- 6 active due within 24 hours
-- 8 overdue
-- 12 closed verified
-- 4 closed unverified
-- 3 pending extensions
-- 3 approved extensions
-- 2 rejected extensions
-
-Synthetic verifications contain 26 passes and 11 failures, including timeout,
-network-failure, condition-mismatch, and failed-then-successful examples. All
-synthetic verification and audit actors and change references resolved during
-validation; no synthetic verification or audit timestamp was in the future.
-Approved extension expiry values matched their changes, and rejected requests
-left the original expiry in effect.
-
-## Dashboard Validation
-
-The live team-lead dashboard returned:
-
-- 41 total changes
-- 24 active changes
-- 6 due within 24 hours
-- 8 overdue changes
-- 13 verified closures
-- 4 unverified closures
-- 3 pending extensions
-- 69.2% verification success rate
-- 85.5 average closure hours
-
-The dashboard endpoint check exercised all six APIs against the seeded MongoDB
-database. It confirmed the three trend windows, eight service groups, and a
-single normalized medium-risk group. The team-lead summary is a database
-snapshot; counts can change as real changes and verification attempts are
-created.
-
-## Latest validation
-
-- Seed command: succeeded twice; both runs created zero duplicates.
-- Integration tests: 1 suite passed, 13 tests passed.
-- Frontend lint: completed with 0 errors and 6 warnings.
-- Production build: Vite build succeeded.
-
-## Frontend Verification
-
-```bash
+npm test -- --runTestsByPath tests/ai.test.js
 npm run lint --prefix client
 npm run build
 ```
+
+Do not point integration tests at a development or production database. The
+test setup derives isolated database names from the local `MONGODB_URI`.

@@ -52,7 +52,7 @@ export default function SettingsPage() {
           <div className="panel-body">
             <div className="preference-row"><div><strong><Moon size={13} className="settings-inline-icon" /> Dark graphite theme</strong><small>The PutBack dark interface is active; a light theme is not currently available.</small></div><span className="status-badge status-active">Active</span></div>
             <div className="preference-row"><div><strong>Compact table density</strong><small>Reduces row padding on ledger and audit tables in this browser.</small></div><input className="preference-checkbox" type="checkbox" checked={preferences.compactTables} onChange={updateCompact} aria-label="Enable compact table density" /></div>
-            <div className="preference-row"><div><strong>AI availability</strong><small>No live AI calls are being made during this phase.</small></div><span className="status-badge status-pending"><span className="status-dot" />Paused</span></div>
+            <div className="preference-row"><div><strong>Optional AI recommendations</strong><small>Requests are user-triggered; deterministic recommendations remain available when OpenRouter is not configured.</small></div><span className="status-badge status-active">Optional</span></div>
           </div>
         </section>
         <section className="panel">

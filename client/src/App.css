@@ -1,3 +1,7 @@
+html {
+  overflow-x: hidden;
+}
+
 .app-root {
   min-height: 100vh;
 }
@@ -1433,6 +1437,7 @@
 
 .app-content {
   width: min(100%, 1510px);
+  min-width: 0;
   margin: 0 auto;
   padding: 29px;
 }
@@ -2556,6 +2561,233 @@
   font-size: 9px;
 }
 
+.ai-status-panel,
+.ai-workbench {
+  margin-top: 13px;
+}
+
+.ai-status-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.ai-status-item {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #26343c;
+  border-radius: 8px;
+  background: #10181e;
+}
+
+.ai-status-item span,
+.ai-status-footnote {
+  color: #82919b;
+  font-size: 9px;
+}
+
+.ai-status-item strong {
+  overflow-wrap: anywhere;
+  color: #dce5e9;
+  font-size: 11px;
+  font-weight: 560;
+}
+
+.ai-status-footnote {
+  margin: 0 15px 14px;
+  line-height: 1.55;
+}
+
+.ai-change-picker {
+  max-width: 680px;
+}
+
+.ai-assist-panel {
+  margin-top: 14px;
+}
+
+.ai-assist-panel .panel-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ai-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.ai-result-card {
+  margin-top: 14px;
+  overflow: hidden;
+  border: 1px solid #2b3a42;
+  border-radius: 9px;
+  background: linear-gradient(145deg, rgb(20 31 37 / 95%), rgb(13 20 25 / 95%));
+}
+
+.ai-result-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 13px;
+  border-bottom: 1px solid #28363e;
+}
+
+.ai-source-badge,
+.ai-cache-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 3px 8px;
+  border: 1px solid #35444d;
+  border-radius: 999px;
+  color: #bac6cc;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.ai-source-badge::before {
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+}
+
+.source-openrouter {
+  border-color: rgb(96 165 250 / 34%);
+  color: #8dbfff;
+}
+
+.source-rules {
+  border-color: rgb(52 214 160 / 32%);
+  color: #63ddb0;
+}
+
+.ai-cache-label {
+  color: #a7b3bb;
+  font-weight: 450;
+}
+
+.ai-model-label,
+.ai-result-time {
+  color: #82919b;
+  font-size: 9px;
+}
+
+.ai-result-time {
+  margin-left: auto;
+}
+
+.ai-fallback-note {
+  margin: 10px 13px 0;
+  color: #e8c47e;
+  font-size: 10px;
+}
+
+.ai-result-content {
+  display: grid;
+  gap: 11px;
+  padding: 13px;
+}
+
+.ai-result-risk,
+.ai-result-verification {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ai-result-risk > span,
+.ai-result-verification > span,
+.ai-result-section > strong {
+  color: #d7e0e5;
+  font-size: 10px;
+  font-weight: 620;
+}
+
+.ai-result-verification code {
+  padding: 4px 7px;
+  border: 1px solid #31444b;
+  border-radius: 5px;
+  background: #0c1419;
+  color: #77dfb5;
+  font-size: 10px;
+}
+
+.ai-result-section p,
+.ai-result-section li {
+  color: #acbac2;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.ai-result-section p {
+  margin: 5px 0 0;
+}
+
+.ai-result-section ul {
+  display: grid;
+  gap: 5px;
+  margin: 6px 0 0;
+  padding-left: 17px;
+}
+
+.ai-advisory-note {
+  margin: 0;
+  padding: 9px 13px;
+  border-top: 1px solid #28363e;
+  color: #82919b;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.overdue-row-with-ai {
+  padding: 6px 0;
+  border-bottom: 1px solid #202d35;
+}
+
+.overdue-row-with-ai:last-child {
+  border-bottom: 0;
+}
+
+.ai-actions-compact .ai-compact-body {
+  padding: 0 0 2px 38px;
+}
+
+.ai-actions-compact .ai-action-row {
+  gap: 5px;
+}
+
+.ai-actions-compact .ai-action-row .button {
+  min-height: 25px;
+  padding: 4px 8px;
+  font-size: 9px;
+}
+
+.ai-actions-compact .ai-result-card {
+  margin-top: 8px;
+}
+
+.ai-actions-compact .ai-result-content {
+  gap: 8px;
+  padding: 10px;
+}
+
+.ai-actions-compact .ai-result-header {
+  padding: 8px 10px;
+}
+
+.ai-actions-compact .ai-advisory-note {
+  padding: 7px 10px;
+}
+
 .ai-unavailable {
   display: grid;
   justify-items: center;
@@ -2715,6 +2947,10 @@
 
   .public-nav-wrap {
     padding: 10px 12px 0;
+  }
+
+  .ai-status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .public-nav {
@@ -3044,6 +3280,10 @@
 }
 
 @media (max-width: 390px) {
+  .app-topbar .global-search {
+    display: none;
+  }
+
   .public-nav .brand-link {
     font-size: 16px;
   }

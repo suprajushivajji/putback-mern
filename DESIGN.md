@@ -24,7 +24,10 @@ principles only. Do not copy their layouts, proprietary graphics, screenshots,
 or source code. Any third-party asset must have its license confirmed and
 attribution requirements followed before use.
 
-## Current phase boundary
+## Application interface
 
-This file sets direction only. Product screens and business workflows remain
-out of scope during project initialization.
+The Phase 7 client applies this direction to the public landing and
+authentication pages and the protected operational workspace. The implementation
+uses original PutBack SVG branding and local fonts, with no third-party
+illustrations or remote asset dependencies. Keep future refinements aligned
+with the data-first, accessible, graphite-and-emerald system above.

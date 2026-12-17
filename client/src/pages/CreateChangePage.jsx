@@ -5,6 +5,7 @@ import { createChange, listDemoStates, listServices } from '../api/operations'
 import { apiError, formatDate } from '../lib/format'
 import { useToast } from '../components/ToastProvider'
 import { useAuth } from '../auth/AuthContext'
+import AIAnalysisActions from '../components/AIAnalysisActions'
 
 const fieldLabels = {
   debugEnabled: 'Debug logging',
@@ -76,6 +77,21 @@ export default function CreateChangePage() {
     ? (selectedState?.baseline?.replicaCount ?? 3)
     : (selectedState?.baseline?.[form.field] ?? false)
   const [expiryMin] = useState(() => new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 16))
+  const parsedExpiry = new Date(form.expiresAt)
+  const aiDraft = {
+    title: form.title,
+    description: form.description,
+    reason: form.reason,
+    changeType: changeTypes[form.field],
+    target: form.target,
+    riskLevel: form.riskLevel,
+    status: 'draft',
+    expiresAt: Number.isNaN(parsedExpiry.getTime()) ? '' : parsedExpiry.toISOString(),
+    rollbackInstructions: form.rollbackInstructions,
+    currentValue: form.currentValue,
+    previousValue: form.previousValue,
+    revertCondition: { field: form.field, expectedValue },
+  }
 
   function updateField(event) {
     const { name, value } = event.target
@@ -195,6 +211,14 @@ export default function CreateChangePage() {
             <header className="form-section-heading"><span>04</span><div><h2>Rollback instructions</h2><p>Make the safe return path clear to the person who will execute it.</p></div></header>
             <div className="form-field"><label htmlFor="rollbackInstructions">Rollback steps</label><textarea className="textarea" id="rollbackInstructions" name="rollbackInstructions" value={form.rollbackInstructions} onChange={updateField} maxLength={1000} required placeholder="Describe the exact steps to restore the baseline configuration." /><small className="field-help">{form.rollbackInstructions.length}/1000 characters</small></div>
           </section>
+
+          <AIAnalysisActions
+            draft={aiDraft}
+            analyses={['risk_analysis', 'rollback_plan']}
+            title="Optional draft assistance"
+            description="Request risk or rollback suggestions for this unsaved draft. Recommendations are not saved to the change or applied to infrastructure."
+            disabled={!selectedService || form.title.trim().length < 3}
+          />
 
           <div className="form-actions"><Link className="button button-secondary" to="/changes">Cancel</Link><button className="button button-primary" type="submit" disabled={submitting}>{submitting ? <><LoaderCircle size={14} className="spin" /> Saving…</> : <><CheckCircle2 size={14} /> Create change <ArrowRight size={14} /></>}</button></div>
         </form>

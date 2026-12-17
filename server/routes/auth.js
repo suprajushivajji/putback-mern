@@ -18,7 +18,6 @@ const registerSchema = z.object({
   fullName: z.string().trim().min(2).max(100),
   email: z.email().toLowerCase(),
   password: passwordSchema,
-  role: z.enum(['engineer', 'team_lead']).optional(),
 })
 
 const loginSchema = z.object({
@@ -30,7 +29,7 @@ router.post('/register', validate(registerSchema), async (req, res, next) => {
   try {
     const existing = await User.findOne({ email: req.validatedBody.email })
     if (existing) throw httpError(409, 'CONFLICT', 'Email is already registered')
-    const user = await User.create(req.validatedBody)
+    const user = await User.create({ ...req.validatedBody, role: 'engineer' })
     res.status(201).json({
       success: true,
       data: {

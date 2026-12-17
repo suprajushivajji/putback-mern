@@ -1,268 +1,128 @@
-# PutBack Architecture Documentation
+# PutBack Architecture
 
-## Overview
+PutBack is an evidence-based infrastructure change-management application. It
+records temporary changes, owners, rollback instructions and expiry deadlines,
+then verifies a revert against a server-controlled, MongoDB-backed simulated
+service state.
 
-PutBack is an Evidence-Based Infrastructure Change Management system that tracks temporary infrastructure changes (debug logging, maintenance mode, feature flags, server replicas) with owners, expiry deadlines, rollback instructions, and HTTP-based verification.
+## Runtime shape
 
-## System Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         PutBack MERN Application                    │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                     │
-│  ┌─────────────────┐         ┌─────────────────┐                  │
-│  │   Frontend      │         │   Backend       │                  │
-│  │   (React +      │         │   (Node/        │                  │
-│  │    Vite +       │◄───────►│    Express)     │                  │
-│  │    Tailwind)    │  REST   │                 │                  │
-│  └─────────────────┘   API    └────────┬────────┘                  │
-│                                        │                            │
-│                                        ▼                            │
-│                              ┌─────────────────┐                   │
-│                              │   MongoDB       │                   │
-│                              │   Atlas +       │                   │
-│                              │   Mongoose      │                   │
-│                              └─────────────────┘                   │
-│                                                                     │
-└─────────────────────────────────────────────────────────────────────┘
+```text
+React + Vite browser
+        │ JSON REST API, Bearer JWT
+        ▼
+Express API ─────── MongoDB / Mongoose
+    │                   ├─ users and roles
+    │                   ├─ changes, verification and audit history
+    │                   ├─ registered services and per-user demo state
+    │                   └─ optional AI analysis and usage counters
+    └─ fixed loopback HTTP verification target
 ```
 
-## Folder Structure
+The client uses React Router, an Axios API client, React context for
+authentication, shared components and CSS. The server registers the API
+routers in `server/app.js`; `server/index.js` validates production
+configuration, connects MongoDB, checks the production database name and binds
+to `0.0.0.0` on `PORT`.
 
-```
-putback-mern/
-├── client/                    # React + Vite Frontend
-│   ├── src/
-│   │   ├── api/              # Axios instances & API calls
-│   │   ├── auth/             # Auth context & protected routes
-│   │   ├── components/       # UI components (shadcn/ui)
-│   │   ├── hooks/            # Custom hooks
-│   │   ├── lib/              # Utilities, constants, helpers
-│   │   ├── pages/            # Page components
-│   │   ├── stores/           # Zustand or similar state
-│   │   └── main.jsx          # Entry point
-│   ├── index.html
-│   ├── package.json
-│   ├── tailwind.config.css
-│   └── vite.config.jsx
-├── server/                    # Node/Express Backend
-│   ├── auth/                 # JWT middleware, bcrypt utils
-│   ├── models/               # Mongoose schemas
-│   ├── routes/               # Express routes
-│   ├── verification/         # HTTP verification engine
-│   ├── lib/                  # Middleware, error handlers
-│   ├── utils/                # Helper functions
-│   ├── index.js              # Entry point (app.listen)
-│   ├── package.json
-│   └── .env.example
-├── docs/
-│   ├── ARCHITECTURE.md       # This file
-│   ├── API.md
-│   ├── SECURITY.md
-│   ├── CODE0_USAGE.md
-│   └── PROJECT_CHECKLIST.md
-├── .gitignore
-├── README.md
-├── package.json              # Root scripts
-└── vercel.json               # Vercel deployment config
-```
+## Repository map
 
-## Data Models
+- `client/src/api/`: HTTP client and feature API functions.
+- `client/src/auth/`: authentication context and protected/role-aware routes.
+- `client/src/components/`: shared navigation, forms, dialogs, tables and AI
+  result presentation.
+- `client/src/pages/`: public pages and authenticated dashboard, change,
+  verification, demo, extension, audit, AI and settings screens.
+- `server/auth/`: JWT signing and authentication/authorization middleware.
+- `server/config/`: MongoDB connection and runtime checks.
+- `server/lib/`: Zod validation and centralized error handling.
+- `server/models/`: Mongoose persistence models.
+- `server/routes/`: authentication, change, service, demo, verification,
+  extension, audit, dashboard, health and AI APIs.
+- `server/verification/`: fixed demo-target registry and HTTP verifier.
+- `server/ai/`: optional OpenRouter client, response schemas and deterministic
+  rule-based fallbacks.
+- `server/scripts/`: development seed and separately guarded production seed.
 
-### User Schema
-```javascript
-{
-  fullName: { type: String, required: true },
-  email: { type: String, required: true, unique: true },
-  password: { type: String, required: true }, // bcrypt hashed
-  role: { type: String, enum: ['engineer', 'team_lead'], default: 'engineer' },
-  createdAt: { type: Date, default: Date.now },
-  updatedAt: { type: Date, default: Date.now }
-}
-```
+## Persistence model
 
-### Change Schema
-```javascript
-{
-  title: { type: String, required: true },
-  description: { type: String },
-  changeType: { 
-    type: String, 
-    enum: ['debug_logging', 'maintenance_mode', 'feature_flag', 'server_replicas', 'other'],
-    required: true 
-  },
-  target: { type: String, required: true },
-  currentValue: { type: String, required: true },
-  previousValue: { type: String, required: true },
-  owner: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-  requestedAt: { type: Date, default: Date.now },
-  expiresAt: { type: Date, required: true },
-  status: { 
-    type: String, 
-    enum: ['pending', 'verified', 'overdue', 'rolled_back', 'closed'],
-    default: 'pending' 
-  },
-  rollbackInstructions: { type: String },
-  verification: {
-    attemptedAt: Date,
-    verifiedAt: Date,
-    verificationMethod: { type: String, enum: ['http_check', 'manual'], default: 'http_check' },
-    status: { type: String, enum: ['pending', 'success', 'failed'], default: 'pending' },
-    responseCode: Number,
-    responseBody: String
-  },
-  extensionRequests: [{
-    requestedBy: { type: Schema.Types.ObjectId, ref: 'User' },
-    requestedAt: { type: Date, default: Date.now },
-    newExpiresAt: { type: Date, required: true },
-    approvedBy: { type: Schema.Types.ObjectId, ref: 'User' },
-    approvedAt: Date,
-    reason: { type: String, required: true }
-  }],
-  auditLog: [{
-    action: { 
-      type: String, 
-      enum: ['created', 'status_changed', 'verified', 'rolled_back', 'closed', 'extension_requested', 'extension_approved'] 
-    },
-    actor: { type: Schema.Types.ObjectId, ref: 'User' },
-    timestamp: { type: Date, default: Date.now },
-    details: String
-  }]
-}
-```
+- `User` has a unique email, bcrypt password hash and `engineer` or `team_lead`
+  role. Public registration only creates engineers.
+- `InfrastructureService` defines supported service keys and metadata.
+- `DemoServiceState` stores simulated configuration by `{ owner, serviceKey }`;
+  a unique compound index isolates each user's lab.
+- `Change` references its owner and a registered service key. It stores the
+  temporary state description, risk, expiry, supported revert condition,
+  verification summary, embedded extension requests and embedded audit
+  snapshots. Synthetic seed records use stable identifiers.
+- `Verification` stores each attempt separately, including actor, expected and
+  observed values, timing, outcome, failure information and synthetic/live
+  execution mode.
+- `Audit` stores searchable, separately queryable events linked to a change
+  and actor.
+- `AIAnalysis` and `AIUsage` are optional; they store sourced advisory results
+  and atomic daily usage counters. Neither is required for core application
+  operation.
 
-### Indexes
-- User: `{ email: 1 }` (unique)
-- Change: `{ owner: 1, status: 1 }`, `{ expiresAt: 1 }`, `{ status: 1, expiresAt: 1 }`
+## Request and authorization flow
 
-## Technology Stack
+1. Express applies Helmet, configured CORS, the global rate limiter, a 10 KB
+   JSON body limit and control-character sanitization.
+2. Public health and authentication endpoints are mounted separately.
+   Protected routers apply JWT authentication and enforce role and
+   change-ownership rules at the route level.
+3. Request bodies and query inputs are parsed with Zod or explicit allowlists.
+   State transitions use dedicated endpoints rather than mass assignment.
+4. Errors are normalized by the centralized error handler; production
+   responses do not include stack traces.
 
-| Layer | Technology | Purpose |
-|-------|------------|---------|
-| Frontend | React 18 + Vite | SPA framework |
-| Styling | Tailwind CSS + shadcn/ui | UI components & styling |
-| State | Zustand / React Context | Client state management |
-| HTTP | Axios | API client |
-| Backend | Node.js + Express | REST API server |
-| Database | MongoDB Atlas + Mongoose | Data persistence |
-| Auth | JWT + bcrypt | Authentication & authorization |
-| Validation | Zod | Schema validation |
-| Charts | Recharts | Analytics dashboard |
-| Testing | Jest + Supertest + Playwright | Unit, integration, E2E |
-| AI | OpenRouter (free models) | Optional risk analysis |
+JWT access tokens are signed server-side and expire. The SPA keeps the access
+token in browser storage and sends it in the `Authorization` header; the
+application does not depend on cross-origin cookies.
 
-## Core Components
+## Change and verification lifecycle
 
-### 1. Authentication Module (`server/auth/`)
-- JWT token generation and validation
-- Password hashing with bcrypt (12+ rounds)
-- Role-based access middleware
+- New changes begin as `active` and belong to the authenticated user unless a
+  team lead explicitly assigns an owner.
+- Expiry is derived from `expiresAt`; expired open changes are surfaced as
+  overdue. A failed verification records evidence and leaves the change open.
+- Verification accepts a change ID only. The server resolves its service key
+  through the fixed `DEMO_KEYS` registry and sends an authenticated HTTP
+  request to the application's loopback snapshot endpoint. Client-supplied
+  URLs are not used.
+- The verifier rejects redirects, bounds response size, applies a timeout and
+  compares the observed supported state field against the immutable revert
+  condition. Successful verification closes as `closed_verified`.
+- Only team leads can manually close; that result is recorded as
+  `closed_unverified` and is not counted as a verified closure.
+- Extension requests are embedded in their change. Team-lead review updates
+  expiry only when approved; rejection preserves it. Change transitions and
+  verification attempts create audit records.
 
-### 2. Change Management Module (`server/routes/changes/`)
-- CRUD operations for infrastructure changes
-- Role-based permissions (engineer owns changes, team lead manages all)
-- Status lifecycle management
+## Dashboard and optional AI
 
-### 3. Verification Engine (`server/verification/`)
-- Server-controlled target allowlist (SSRF prevention)
-- HTTP GET with 5-second timeout
-- Redirect rejection (max 3 same-origin hops)
-- Response validation against expected state
-- Atomic status transitions
+Dashboard APIs aggregate actual MongoDB records and scope engineers to their
+own changes while team leads can see all changes. The UI refreshes analytics
+after relevant mutations and supports loading, empty, error and retry states.
 
-### 4. Demo Infrastructure Lab (`server/verification/lab/`)
-- In-memory/JSON persisted infrastructure states
-- Simulated targets: production-web-01, staging-db, etc.
-- State mutations for testing verification flow
+OpenRouter is optional and is never called automatically on page load. Only
+the exact `openrouter/free` model is permitted. Provider prompts contain
+allowlisted metadata only; free-text titles, descriptions, reasons, rollback
+instructions, current/previous/expected values and audit comments are excluded
+because they may contain credentials. AI responses are schema-validated,
+persisted with their source and remain recommendations only. Deterministic
+fallbacks work without provider credentials or connectivity.
 
-### 4. Extension & Audit Module (`server/routes/extensions/`, `server/routes/audit/`)
-- Extension request/approval workflow
-- Comprehensive audit logging for all state changes
+## Development, testing and deployment
 
-## Change Lifecycle State Machine
+Development seeding is idempotent and development-database guarded. The
+separate production seeder requires `NODE_ENV=production`, a dedicated
+`MONGODB_PROD_URI`, an exact `putback_prod` database name and an interactive
+typed confirmation. Neither seed runs at application startup. The production
+seed has not been executed.
 
-```
-                    ┌─────────────┐
-                    │   CREATED   │
-                    │  (pending)  │
-                    └──────┬──────┘
-                           │
-           ┌───────────────┼───────────────┐
-           ▼               ▼               ▼
-    ┌────────────┐ ┌────────────┐ ┌────────────┐
-    │  VERIFY    │ │  EXTEND    │ │  CLOSE     │
-    │  (http)    │ │  (request) │ │  (manual)  │
-    └─────┬──────┘ └─────┬──────┘ └─────┬──────┘
-          │              │              │
-          ▼              ▼              ▼
-    ┌────────────┐ ┌────────────┐ ┌────────────┐
-    │  SUCCESS   │ │  APPROVED  │ │   CLOSED   │
-    │  (verified)│ │ (new expiry)│ │  (unverified)│
-    └────────────┘ └────────────┘ └────────────┘
-          │              │
-          ▼              ▼
-    ┌─────────────────────────────┐
-    │      OVERDUE (expired)      │
-    │  expiresAt < now & !verified│
-    └─────────────────────────────┘
-```
-
-## Verification Flow
-
-1. User triggers verification on a change
-2. Backend looks up `target` in server allowlist
-3. HTTP GET to `{target}/health` or `{target}/config`
-4. Apply timeout (5s) and redirect limits
-5. Validate response matches expected `currentValue`
-6. On success: `status = 'verified'`, `verification.status = 'success'`
-7. On failure: `verification.status = 'failed'`, status remains pending/overdue
-8. Audit log entry created
-
-## Deployment Architecture
-
-```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│    Vercel       │     │     Render      │     │  MongoDB Atlas  │
-│   (Frontend)    │────►│   (Backend)     │────►│   (Database)    │
-│                 │     │                 │     │                 │
-│  Static files   │     │  Node/Express   │     │  Cluster (free) │
-│  SPA hosting    │     │  Web Service    │     │  Mongoose ODM   │
-└─────────────────┘     └─────────────────┘     └─────────────────┘
-```
-
-## Environment Variables
-
-### Server (.env)
-```env
-NODE_ENV=development
-PORT=5000
-MONGODB_URI=mongodb+srv://...
-JWT_SECRET=your-secret-key
-JWT_EXPIRY=15m
-CLIENT_URL=http://localhost:5173
-VERIFICATION_ALLOWLIST=production-web-01,staging-db,feature-flag-service
-VERIFICATION_TIMEOUT_MS=5000
-```
-
-### Client (.env)
-```env
-VITE_API_URL=http://localhost:5000/api
-VITE_OPENROUTER_API_KEY=optional-for-ai
-```
-
-## Scalability Considerations
-
-- Stateless JWT auth enables horizontal scaling
-- MongoDB indexes optimize common query patterns
-- Verification engine is idempotent and can run as background job
-- Demo lab is in-memory; replace with real infrastructure adapters in production
-- Rate limiting protects verification endpoints from abuse
-
-## Future Extensibility
-
-- **AI Risk Analysis**: OpenRouter integration for rollback recommendations (optional)
-- **Webhooks**: Notify external systems on change events
-- **Scheduled Verification**: Cron-based automatic verification runs
-- **Multi-tenancy**: Team/organization isolation
-- **Real Infrastructure Adapters**: Replace demo lab with AWS/GCP/Azure APIs
+Jest/Supertest tests use isolated MongoDB databases. Playwright smoke tests are
+configured in `client/e2e`; a final E2E run has not been completed. The
+production deployment target is a Vercel static client, Render Express API
+and MongoDB Atlas database named `putback_prod`; see
+[`DEPLOYMENT.md`](./DEPLOYMENT.md) for environment and operator steps.

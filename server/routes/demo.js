@@ -60,7 +60,7 @@ router.patch('/services/:serviceKey', requireAuth, validate(patchSchema), async 
     const state = await DemoServiceState.findOneAndUpdate(
       { owner: req.user._id, serviceKey: req.params.serviceKey },
       { $set: req.validatedBody },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     )
     res.json({ success: true, data: state })
   } catch (error) {

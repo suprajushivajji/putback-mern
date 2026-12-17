@@ -35,8 +35,8 @@ const createChangeSchema = z.object({
   rollbackInstructions: z.string().trim().max(1000).optional(),
   revertCondition: revertConditionSchema.optional(),
   tags: z.array(z.string().trim().max(50)).max(10).default([]),
-  riskLevel: z.enum(['low', 'medium', 'high']).default('medium'),
-  reason: z.string().trim().min(1).max(500),
+  riskLevel: z.enum(['low', 'medium', 'high', 'critical']).default('medium'),
+  reason: z.string().trim().max(500).optional(),
 })
 
 const updateChangeSchema = z.object({
@@ -54,7 +54,7 @@ const updateChangeSchema = z.object({
     'closed_unverified',
   ]).optional(),
   tags: z.array(z.string().trim().max(50)).max(10).optional(),
-  riskLevel: z.enum(['low', 'medium', 'high']).optional(),
+  riskLevel: z.enum(['low', 'medium', 'high', 'critical']).optional(),
   reason: z.string().trim().min(1).max(500).optional(),
 })
 

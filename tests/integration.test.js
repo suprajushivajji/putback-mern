@@ -18,6 +18,7 @@ const DemoServiceState = require('../server/models/DemoServiceState')
 const InfrastructureService = require('../server/models/InfrastructureService')
 const { executeHttpVerification } = require('../server/verification/engine')
 const { getRegisteredTarget } = require('../server/verification/targets')
+const { signAccessToken } = require('../server/auth/jwt')
 
 function isolatedMongoUri() {
   const uri = process.env.MONGODB_URI
@@ -102,18 +103,25 @@ describe('PutBack Phase 5 integration', () => {
       password: 'StrongPass123!',
       role: 'engineer',
     })
-    const leadResponse = await request(app).post('/api/auth/register').send({
+    const leadRegistrationAttempt = await request(app).post('/api/auth/register').send({
       fullName: 'Phase Lead',
       email: 'phase-lead@test.invalid',
       password: 'StrongPass123!',
       role: 'team_lead',
     })
     expect(engineerResponse.status).toBe(201)
-    expect(leadResponse.status).toBe(201)
+    expect(leadRegistrationAttempt.status).toBe(201)
+    expect(leadRegistrationAttempt.body.data.user.role).toBe('engineer')
     engineerToken = engineerResponse.body.data.token
-    leadToken = leadResponse.body.data.token
     engineerId = engineerResponse.body.data.user.id
-    leadId = leadResponse.body.data.user.id
+    const lead = await User.create({
+      fullName: 'Phase Lead',
+      email: 'phase-lead-fixture@test.invalid',
+      password: 'StrongPass123!',
+      role: 'team_lead',
+    })
+    leadToken = signAccessToken(lead)
+    leadId = lead.id
 
     const engineerServices = await request(app)
       .get('/api/demo/services')
@@ -189,6 +197,21 @@ describe('PutBack Phase 5 integration', () => {
       .get('/api/changes?riskLevel=urgent')
       .set('Authorization', `Bearer ${engineerToken}`)
     expect(invalid.status).toBe(400)
+  })
+
+  test('allows owners to update permitted details and audits the change', async () => {
+    const response = await request(app)
+      .patch(`/api/changes/${changeId(engineerChange)}`)
+      .set('Authorization', `Bearer ${engineerToken}`)
+      .send({
+        reason: 'Extend diagnostic context while preserving the original baseline.',
+        riskLevel: 'high',
+        description: 'Updated operational context',
+      })
+    expect(response.status).toBe(200)
+    expect(response.body.data.reason).toContain('diagnostic context')
+    expect(response.body.data.riskLevel).toBe('high')
+    expect(await Audit.countDocuments({ changeId: changeId(engineerChange), action: 'change_updated' })).toBe(1)
   })
 
   test('failed verification remains active and is persisted with evidence', async () => {
@@ -284,6 +307,7 @@ describe('PutBack Phase 5 integration', () => {
       .set('Authorization', `Bearer ${engineerToken}`)
       .send({
         title: 'Concurrent revert',
+        reason: 'Confirm only one verifier can close a temporary change.',
         changeType: 'maintenance_mode',
         target: 'payment-service',
         currentValue: 'maintenance-off',
@@ -315,6 +339,7 @@ describe('PutBack Phase 5 integration', () => {
       .set('Authorization', `Bearer ${engineerToken}`)
       .send({
         title: 'Lead closure test',
+        reason: 'Exercise the lead-only manual closure workflow.',
         changeType: 'feature_flag',
         target: 'notification-service',
         currentValue: 'off',
@@ -345,6 +370,7 @@ describe('PutBack Phase 5 integration', () => {
       .set('Authorization', `Bearer ${engineerToken}`)
       .send({
         title: 'Extension workflow',
+        reason: 'Extend the worker capacity while the rollout is evaluated.',
         changeType: 'server_replicas',
         target: 'worker-cluster',
         currentValue: '4',

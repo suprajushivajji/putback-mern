@@ -1,5 +1,3 @@
-require('dotenv').config()
-
 const crypto = require('crypto')
 const mongoose = require('mongoose')
 const { connectDatabase } = require('../config/database')
@@ -16,6 +14,18 @@ const users = [
   { fullName: 'Samira Khan', email: 'samira.khan@putback.demo', role: 'engineer' },
   { fullName: 'Taylor Brooks', email: 'taylor.brooks@putback.demo', role: 'engineer' },
 ]
+const demoAccount = {
+  fullName: 'PutBack Demo Engineer',
+  email: 'demo@gmail.com',
+  role: 'engineer',
+}
+const demoOwnedSeedIds = new Set([
+  'phase6-001',
+  'phase6-011',
+  'phase6-017',
+  'phase6-025',
+  'phase6-037',
+])
 
 const services = [
   { name: 'API Gateway', key: 'api-gateway', target: 'api-gateway', description: 'Edge request routing, authentication forwarding and traffic controls', environment: 'production', criticality: 'critical', supportedVerificationTypes: ['debugEnabled', 'maintenanceEnabled', 'featureFlagEnabled', 'replicaCount'] },
@@ -107,19 +117,52 @@ async function seed() {
       `Refusing to seed: expected NODE_ENV=development and database ${expectedDatabase}.`,
     )
   }
+  const demoSeedPassword = process.env.DEMO_SEED_PASSWORD
+  const demoAccountPassword = process.env.DEMO_ACCOUNT_PASSWORD
+  if (
+    demoSeedPassword &&
+    (
+      demoSeedPassword.length < 8 ||
+      !/[A-Z]/.test(demoSeedPassword) ||
+      !/[a-z]/.test(demoSeedPassword) ||
+      !/[0-9]/.test(demoSeedPassword) ||
+      !/[^A-Za-z0-9]/.test(demoSeedPassword)
+    )
+  ) {
+    throw new Error('DEMO_SEED_PASSWORD must meet the application password policy.')
+  }
+  if (demoAccountPassword && demoAccountPassword.length > 128) {
+    throw new Error('DEMO_ACCOUNT_PASSWORD must be no more than 128 characters.')
+  }
+  if (demoAccountPassword) {
+    const existingDemoAccount = await User.findOne({ email: demoAccount.email })
+    if (existingDemoAccount && !existingDemoAccount.synthetic) {
+      throw new Error('Refusing to modify a non-synthetic account using the demo email.')
+    }
+  }
   const now = new Date()
   let createdUsers = 0
-  for (const seedUser of users) {
+  const accountsToSeed = demoAccountPassword ? [...users, demoAccount] : users
+  for (const seedUser of accountsToSeed) {
+    const seedPassword = seedUser.email === demoAccount.email
+      ? demoAccountPassword
+      : demoSeedPassword || crypto.randomBytes(32).toString('base64url')
     const existing = await User.findOne({ email: seedUser.email })
     if (!existing) {
       await User.create({
         ...seedUser,
         synthetic: true,
-        password: process.env.DEMO_SEED_PASSWORD || crypto.randomBytes(32).toString('base64url'),
+        password: seedPassword,
       })
       createdUsers += 1
     } else {
-      await User.updateOne({ _id: existing._id }, { $set: { synthetic: true } })
+      if (!existing.synthetic) {
+        throw new Error(`Refusing to modify non-synthetic account ${seedUser.email}.`)
+      }
+      if (seedUser.email === demoAccount.email || demoSeedPassword) {
+        existing.password = seedPassword
+        await existing.save()
+      }
     }
   }
 
@@ -127,8 +170,14 @@ async function seed() {
   const engineers = await Promise.all(
     users.slice(1).map((seedUser) => User.findOne({ email: seedUser.email })),
   )
+  const demoEngineer = demoAccountPassword
+    ? await User.findOne({ email: demoAccount.email })
+    : null
   if (!lead || engineers.some((engineer) => !engineer)) {
     throw new Error('Synthetic seed users could not be resolved')
+  }
+  if (demoAccountPassword && !demoEngineer) {
+    throw new Error('The configured demo engineer account could not be resolved')
   }
 
   let createdServices = 0
@@ -166,7 +215,7 @@ async function seed() {
   }
 
   let createdDemoStates = 0
-  for (const syntheticUser of [lead, ...engineers]) {
+  for (const syntheticUser of [lead, ...engineers, ...(demoEngineer ? [demoEngineer] : [])]) {
     for (const seedService of services) {
       const replicaCount = seedService.key === 'worker-cluster' ? 4 : 3
       const result = await DemoServiceState.updateOne(
@@ -194,7 +243,11 @@ async function seed() {
     }
   }
   await DemoServiceState.updateMany(
-    { owner: { $in: [lead._id, ...engineers.map((engineer) => engineer._id)] } },
+    {
+      owner: {
+        $in: [lead._id, ...engineers.map((engineer) => engineer._id), ...(demoEngineer ? [demoEngineer._id] : [])],
+      },
+    },
     { $set: { synthetic: true } },
   )
 
@@ -206,11 +259,36 @@ async function seed() {
   for (let index = 0; index < 40; index += 1) {
     const seedId = `phase6-${String(index + 1).padStart(3, '0')}`
     const existing = await Change.findOne({ syntheticSeedId: seedId })
-    if (existing) continue
+    if (existing) {
+      if (demoEngineer && demoOwnedSeedIds.has(seedId) && String(existing.owner) !== String(demoEngineer._id)) {
+        const assignmentAuditId = `${seedId}-demo-owner`
+        existing.owner = demoEngineer._id
+        if (!existing.auditLog.some((entry) => entry.syntheticSeedId === assignmentAuditId)) {
+          const assignmentAudit = {
+            syntheticSeedId: assignmentAuditId,
+            action: 'change_updated',
+            actor: lead._id,
+            timestamp: now,
+            details: 'Synthetic demonstration change assigned to the demo engineer account.',
+            synthetic: true,
+          }
+          existing.auditLog.push(assignmentAudit)
+          await Audit.updateOne(
+            { syntheticSeedId: assignmentAuditId },
+            { $setOnInsert: { changeId: existing._id, ...assignmentAudit } },
+            { upsert: true },
+          )
+        }
+        await existing.save()
+      }
+      continue
+    }
 
     const template = changeTemplates[index % changeTemplates.length]
     const [title, changeType, target, conditionField, conditionBaseline, description, riskLevel] = template
-    const owner = engineers[index % engineers.length]
+    const owner = demoEngineer && demoOwnedSeedIds.has(seedId)
+      ? demoEngineer
+      : engineers[index % engineers.length]
     const { status, requestedAt, expiresAt, closedAt, closureReason } =
       getChangeSchedule(index, now)
 
@@ -688,7 +766,9 @@ async function seed() {
     users: await User.countDocuments(),
     syntheticUsers: await User.countDocuments({
       synthetic: true,
-      email: { $in: users.map((seedUser) => seedUser.email) },
+      email: {
+        $in: [...users, ...(demoEngineer ? [demoAccount] : [])].map((seedUser) => seedUser.email),
+      },
     }),
     services: await InfrastructureService.countDocuments(),
     activeServices: await InfrastructureService.countDocuments({ active: true }),
@@ -713,8 +793,13 @@ async function seed() {
   await mongoose.disconnect()
 }
 
-seed().catch(async (error) => {
-  console.error(`Seed failed: ${error.message}`)
-  await mongoose.disconnect()
-  process.exitCode = 1
-})
+if (require.main === module) {
+  require('dotenv').config({ quiet: true })
+  seed().catch(async (error) => {
+    console.error(`Seed failed: ${error.message}`)
+    await mongoose.disconnect()
+    process.exitCode = 1
+  })
+}
+
+module.exports = { users, services, changeTemplates, getChangeSchedule, addDays, addHours }

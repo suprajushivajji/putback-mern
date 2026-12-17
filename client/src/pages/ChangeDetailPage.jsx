@@ -26,6 +26,7 @@ import { useAuth } from '../auth/AuthContext'
 import { useToast } from '../components/ToastProvider'
 import Modal from '../components/ui/Modal'
 import { RiskBadge, StatusBadge } from '../components/ui/StatusBadge'
+import AIAnalysisActions from '../components/AIAnalysisActions'
 
 function ActionModal({ kind, change, onClose, onSubmit, saving }) {
   const [minExpiry] = useState(() => new Date(Math.max(Date.now() + 60000, new Date(change.expiresAt).getTime() + 60000)).toISOString().slice(0, 16))
@@ -176,6 +177,13 @@ export default function ChangeDetailPage() {
   const canEdit = user?.role === 'team_lead' || String(change.owner?._id || change.owner?.id || change.owner) === String(user?._id || user?.id)
   const latest = attempts[0]
   const extensions = change.extensionRequests || []
+  const analysisTypes = [
+    'risk_analysis',
+    'rollback_plan',
+    'verification_recommendation',
+    ...(change.expired || change.status === 'overdue' ? ['overdue_analysis'] : []),
+    'change_summary',
+  ]
 
   return (
     <div>
@@ -219,7 +227,7 @@ export default function ChangeDetailPage() {
           </section>
 
           <section className="panel" style={{ marginTop: 12 }}>
-            <header className="panel-header"><div><h2>Verification evidence</h2><p>Expected versus actual values from persisted HTTP attempts</p></div><Link className="text-link" to="/verifications">All attempts</Link></header>
+            <header className="panel-header"><div><h2>Verification evidence</h2><p>Live checks and clearly labeled synthetic history</p></div><Link className="text-link" to="/verifications">All attempts</Link></header>
             <div className="panel-body">
               {latest ? (
                 <>
@@ -236,6 +244,15 @@ export default function ChangeDetailPage() {
               {!!attempts.length && <div className="attempt-list">{attempts.map((attempt) => <div className="attempt-row" key={attempt._id}><span className={`attempt-indicator${attempt.passed ? ' passed' : ''}`} aria-hidden="true">{attempt.passed ? <Check size={11} /> : <TriangleAlert size={11} />}</span><span><strong>{attempt.passed ? 'Passed' : 'Failed'} · {formatDate(attempt.timestamp)}</strong><small>Expected {JSON.stringify(attempt.expectedValue)} · observed {JSON.stringify(attempt.actualObservedValue ?? null)}</small></span><span className="table-mono">{attempt.durationMs}ms</span>{attempt.synthetic && <span className="synthetic-tag">SYNTHETIC</span>}</div>)}</div>}
             </div>
           </section>
+
+          <div style={{ marginTop: 12 }}>
+            <AIAnalysisActions
+              key={change._id}
+              changeId={change._id}
+              analyses={analysisTypes}
+              title="Contextual recommendations"
+            />
+          </div>
         </div>
 
         <div className="detail-column">
