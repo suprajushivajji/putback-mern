@@ -546,6 +546,83 @@ interface AuditEntry {
 
 ---
 
+## Phase 5: Demo Lab and Revert Verification
+
+### Demo Infrastructure Lab
+
+`GET /api/demo/services`
+
+Returns the authenticated user's isolated demo state. The same service-key state
+is never shared with another user.
+
+`PATCH /api/demo/services/:serviceKey`
+
+Allowed fields: `debugEnabled`, `maintenanceEnabled`,
+`featureFlagEnabled`, and `replicaCount`.
+
+### Internal Verification Endpoint
+
+`GET /api/demo/internal/services/:serviceKey/snapshot`
+
+This server-only endpoint requires `x-putback-internal-secret` and
+`x-putback-owner-id`. It is not a public verification target and never accepts
+client-supplied URLs.
+
+### Verification APIs
+
+- `POST /api/changes/:id/verify`
+- `GET /api/changes/:id/verifications`
+- `GET /api/verifications`
+
+Each attempt persists change ID, actor, timestamp, expected value, observed
+value, HTTP status, duration, pass/fail result and failure reason. A failed
+attempt leaves the change active. A successful immutable revert closes the
+change as `closed_verified`.
+
+### Extension APIs
+
+- `POST /api/changes/:id/extensions`
+- `GET /api/extensions`
+- `PATCH /api/extensions/:id/review`
+
+Extension requests require a minimum justification, future expiry and prevent
+duplicate pending requests. Lead review actions are approved or rejected.
+
+### Manual Closure
+
+- `POST /api/changes/:id/force-close`
+
+Only team leads may force-close. This workflow stores `closed_unverified` and
+never represents manual closure as verified.
+
+## Phase 6 Dashboard Analytics
+
+- `GET /api/dashboard/summary`
+- `GET /api/dashboard/trends`
+- `GET /api/dashboard/risk-distribution`
+- `GET /api/dashboard/upcoming-expiries`
+- `GET /api/dashboard/recent-activity`
+- `GET /api/dashboard/service-breakdown`
+
+All metrics are calculated from MongoDB changes, verifications and audit records.
+Engineers receive only their owned change scope; team leads receive all changes.
+
+Metric definitions:
+
+- `activeChanges`: status in pending, active or overdue.
+- `dueWithin24Hours`: active/pending status and expiry in the next 24 hours.
+- `overdueChanges`: active/pending/overdue status and expiry before current time.
+- `verifiedClosures`: status is `closed_verified`.
+- `unverifiedClosures`: status is `closed_unverified`.
+- `verificationSuccessRate`: passed verification records divided by all verification records.
+- `averageClosureDurationHours`: closedAt minus requestedAt for closed records, divided by 3600000.
+- `trends`: created, verified and unverified change counts for 7, 14 and 30-day windows.
+- `riskDistribution`: change count grouped by riskLevel.
+- `serviceBreakdown`: change totals and closure states grouped by target service key.
+
+Synthetic seed records are marked with `synthetic=true` and verification records
+also use `executionMode=synthetic`. Seeded evidence is not live HTTP evidence.
+
 ## OpenRouter AI Integration (Optional)
 
 ### Get Risk Analysis

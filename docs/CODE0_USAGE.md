@@ -1,115 +1,266 @@
-# PutBack Code0 Usage Documentation
+# PutBack — Code0 Development Experience
 
-## What is CodeZero?
+## Project Information
 
-CodeZero is the internal agent platform that manages your development workflow on CodeZero's visual Git client. It handles planning, task tracking, review, verification, and automation — but **it does not explain how CodeZero works internally**. Use `codezero_help` to find where buttons, views, settings, or commands live.
+- **Project:** PutBack — Evidence-Based Infrastructure Change Management
+- **Developer:** Supraj U Shivajji
+- **Assessment:** Frigga Cloud Software Developer Intern
+- **Repository:** https://github.com/suprajushivajji/putback-mern
+- **AI Development Tool:** Code0 VS Code Extension by Frigga Cloud
+- **AI Provider:** OpenRouter
+- **Model Selection:** Auto (free)
 
-## Using CodeZero for This Project
+## Overview
 
-### 1. Open the Repository
+Code0 is used during the development of PutBack to assist with architecture planning, repository understanding, API design, implementation review, debugging, security analysis and testing.
 
-Navigate to: `suprajushivajji/putback-mern`
+The development process combines Code0, Visual Studio Code and Antigravity.
 
-This session runs in this checkout (uncommitted changes included). The plan `6b228887ad5632a2415f2606` covers docs creation only — no code yet.
+All AI-generated suggestions are subject to independent developer review and validation. AI-generated code is not considered correct until its behavior has been verified.
 
-### 2. View Work Items
+## Development Workflow
 
-```bash
-code0__code0_list_work   # List open work items
-```
+Antigravity and VS Code are used for full-stack application implementation. Code0 is used for focused development activities and engineering reviews.
 
-After approval, a task tree appears under work_id `6b228887ad5632a2415f2606`.
+Code0 is not an exclusive implementation requirement. Development may continue using other tools when Code0 or its AI provider is unavailable.
 
-### 3. Create Tasks (Phases)
-
-Each phase becomes one task with subtasks:
-
-| Phase | Title | Subtasks |
-|-------|-------|----------|
-| 1 | Setup & Auth | Initialize Vite React; Initialize Node/Express + Mongoose; JWT auth middleware; Protected routes; Dashboard page |
-| 2 | Change Management | Define Change schema; CRUD routes w/ role checks; Frontend change list/create form |
-| 3 | Verification Engine | In-memory state store; HTTP verify endpoint w/ allowlist/timeout; Overdue calc; Verify button UI |
-| 4 | Extensions & Audit | Extension request flow; Team lead approval; Manual close; Audit log entries |
-| 5 | Polish & Docs | Security middlwares; Zod validation; .env cleanup; Generate all 5 doc files; Baseline Playwright tests |
-
-Start a task:
-```bash
-code0__code0_task_start --work-id 6b228887ad5632a2415f2606 --task "Initialize Vite React client project"
-```
-
-Mark complete:
-```bash
-code0__code0_task_complete --work-id 6b228887ad5632a2415f2606 --task-task-id <id> --evidence "npm test passes auth unit tests"
-```
-
-### 4. Run Verification Commands
-
-These are the ONLY commands you may run after approval:
-
-```bash
-npm test                    # Jest unit + integration tests
-npm run test:e2e           # Playwright E2E tests
-npm run build              # Build frontend (Vite)
-```
-
-If any command fails, report the actual output.
-
-### 5. Check Status
-
-```bash
-code0__code0_work_status --work-id 6b228887ad5632a2415f2606
-```
-
-Shows questions, approvals, and task progress.
-
-### 6. Ask Questions About CodeZero
-
-When you need to know **where** something is inside CodeZero itself (button, view, setting), call:
-
-```
-codezero_help  {question}
-```
-
-Example: `codezero_help "how do I switch provider?"` → explains via CodeZero UI.
-
-### 7. Automations
-
-Check existing automations:
-```bash
-agent__automations_status
-```
-
-This lists scheduled/runs of CodeZero automations tied to agents.
+All contributions are attributed accurately to the tool that performed the work.
 
 ---
 
-## Quick Reference Commands
+## Activity 1 — Application Architecture and Planning
 
-| Command | Purpose |
-|---------|---------|
-| `git_status` | Current branch & uncommitted changes |
-| `git_branch` | All branches incl. remote-tracking |
-| `read_file path` | Read file content |
-| `search pattern path` | Search file contents |
-| `code0__find_symbol name` | Locate definition of symbol |
-| `code0__find_references symbol` | Find all usages/call sites |
-| `code0__call_hierarchy symbol direction` | Trace callers/callees |
-| `code0__go_deep topic repo` | Assemble multi-file context pack |
-| `code0__code0_start_work goal repos` | Open new work item |
-| `code0__plan_submit work_id` | Submit plan for human review |
-| `code0__code0_task_start work_id task_id` | Mark task active |
-| `code0__code0_task_complete work_id task_id evidence` | Mark task done with evidence |
+**Date:** 16 December 2026
+
+**Objective:**
+
+Plan a maintainable MERN stack architecture for temporary infrastructure change management and evidence-based revert verification.
+
+**Code0 Assistance:**
+
+Code0 was used to initiate architecture planning covering:
+
+- MERN application structure
+- MongoDB schemas and relationships
+- REST API design
+- Authentication and authorization
+- Verification workflows
+- Security considerations
+- Testing strategy
+- Phased implementation planning
+
+**Independent Verification:**
+
+[Record the architecture documents and design decisions personally reviewed.]
+
+**Outcome:**
+
+[Record the actual planning output and resulting documentation.]
+
+**Supporting Evidence:**
+
+- docs/code0-evidence/01-architecture.png
+
+**Status:** Planning activity initiated. Final outcome subject to independent verification.
 
 ---
 
-## Where to Build
+## Activity 2 — Change Management API Planning
 
-Per CodeZero rules: **I will not switch branches myself.** When you approve a plan, tell me which branch it targets (`main` by default) and I'll proceed from there using the repository's current state.
+**Date:** 16 December 2026
 
-For this project, we're working on **`main`** (current HEAD).
+**Objective:**
+
+Plan the implementation of change management REST APIs with validation, authorization and audit history.
+
+**Code0 Assistance:**
+
+Code0 generated a development plan containing ten tasks covering:
+
+- Change model and validation
+- Change listing
+- Change details
+- Change creation
+- Change updates
+- Extension operations
+- Closure operations
+- Infrastructure service listing
+- Infrastructure service details
+- Audit history endpoints
+
+**Code0 Work ID:**
+
+`6b228887ad5632a2415f2606`
+
+**Independent Verification:**
+
+The repository was inspected to identify the generated development plan and existing implementation files. The audit identified incomplete models, middleware and API implementation.
+
+[Add any additional review or verification personally completed.]
+
+**Outcome:**
+
+Code0 produced an API development plan. Full implementation and testing were interrupted because OpenRouter reached its daily free-model request limit.
+
+Code0's planning contribution is preserved. Subsequent implementation and testing were performed and verified by Antigravity and are attributed to Antigravity, not Code0.
+
+**Supporting Evidence:**
+
+- docs/code0-evidence/02-api-planning.png
+
+**Status:** API planning preserved; implementation and integration testing completed by Antigravity.
 
 ---
 
-## Helping You
+## Activity 3 — Verification Engine and Security Review
 
-Need help finding a function, tracing dependencies, or understanding a flow? Just ask — I can use `code0__find_symbol`, `code0__find_references`, `code0__call_hierarchy`, etc., to locate definitions and usage across the organisation.
+**Objective:**
+
+Use Code0 to review the HTTP-based revert verification engine.
+
+**Planned Review Areas:**
+
+- Verification target validation
+- Server-side request forgery protection
+- Request timeouts
+- Redirect rejection
+- Verification evidence
+- Failed and successful verification behavior
+- Concurrent state transitions
+
+**Actual Code0 Prompt:**
+
+[To be recorded.]
+
+**Code0 Assistance:**
+
+[To be recorded.]
+
+**Independent Verification:**
+
+[To be recorded.]
+
+**Outcome:**
+
+[To be recorded.]
+
+**Supporting Evidence:**
+
+[Add screenshot after completing the activity.]
+
+**Status:** Pending.
+
+---
+
+## Activity 4 — Debugging and Code Quality Review
+
+**Objective:**
+
+Use Code0 to investigate a reproducible application issue or identify a meaningful code quality improvement.
+
+**Actual Code0 Prompt:**
+
+[To be recorded.]
+
+**Problem Identified:**
+
+[To be recorded.]
+
+**Code0 Assistance:**
+
+[To be recorded.]
+
+**Independent Verification:**
+
+[Record reproduction steps, code review and actual verification results.]
+
+**Outcome:**
+
+[To be recorded.]
+
+**Supporting Evidence:**
+
+[Add screenshot after completing the activity.]
+
+**Status:** Pending.
+
+---
+
+## Activity 5 — Automated Testing and Validation
+
+**Objective:**
+
+Use Code0 to review or improve automated tests for important PutBack workflows.
+
+**Planned Review Areas:**
+
+- Authentication
+- Role-based authorization
+- Change creation
+- Failed verification
+- Successful verification
+- Invalid verification targets
+- Manual unverified closure
+- Audit history
+
+**Actual Code0 Prompt:**
+
+[To be recorded.]
+
+**Code0 Assistance:**
+
+[To be recorded.]
+
+**Independent Verification:**
+
+[Record test commands and actual execution results.]
+
+**Outcome:**
+
+[To be recorded.]
+
+**Supporting Evidence:**
+
+[Add screenshot after completing the activity.]
+
+**Status:** Pending.
+
+---
+
+## Development Tool Contributions
+
+| Tool | Purpose |
+|---|---|
+| Code0 | Architecture planning, API planning and focused engineering reviews |
+| Antigravity | Application implementation, integration, debugging and testing |
+| Visual Studio Code | Code inspection, manual development and Code0 integration |
+| Git and GitHub | Version control and project documentation |
+| OpenRouter | Optional free-model AI assistance |
+
+## OpenRouter Usage Limitation
+
+During API development planning, OpenRouter reached its daily free-model request limit.
+
+Development continued using available development tools without purchasing API credits.
+
+This limitation did not change the requirement to complete and document genuine Code0 development activities.
+
+## Independent Developer Responsibility
+
+The developer is responsible for:
+
+- Understanding the application architecture.
+- Reviewing AI-generated code.
+- Verifying MongoDB persistence.
+- Testing REST API behavior.
+- Reviewing authentication and authorization.
+- Confirming verification-engine correctness.
+- Executing automated tests.
+- Documenting actual limitations and results.
+
+## Final Assessment Summary
+
+Code0 Activity 2 preserves genuine API planning evidence and correctly notes that implementation
+was interrupted by the free-model daily limit. The full-stack implementation, seed, integration
+tests, linting and production build were completed by Antigravity. Activities 3-5 remain pending
+until Code0 free usage becomes available and can be completed with verifiable prompts and evidence.

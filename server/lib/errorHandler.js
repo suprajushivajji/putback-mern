@@ -23,7 +23,11 @@ function errorHandler(error, req, res, next) {
 
   res.status(status).json({
     success: false,
-    error: { code, message },
+    error: {
+      code,
+      message,
+      ...(error.details ? { details: error.details } : {}),
+    },
   })
 }
 

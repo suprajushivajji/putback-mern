@@ -12,15 +12,13 @@ Express API, and MongoDB/Mongoose.
    the Vite client on port 5173.
 
 The API can start without `MONGODB_URI` for health-only local work; it logs a
-warning and reports the database as disconnected. Database seeding is blocked
-until the data models have been reviewed in the Code0 workflow.
+warning and reports the database as disconnected.
 
 ## Scripts
 
 - `npm run dev` — start client and API together
 - `npm run build` — build the Vite client
-- `npm test` — run Jest/Supertest tests (tests are added through the Code0
-  workflow)
-- `npm run test:e2e` — run Playwright tests (tests are added through the Code0
-  workflow)
-- `npm run seed` — reserved until the reviewed database models are available
+- `npm test` — run Jest/Supertest integration tests
+- `npm run test:e2e` — run Playwright tests when browser configuration is available
+- `npm run seed` — idempotently seed the demo users, eight services, synthetic Phase 6 changes,
+  audit events, verification evidence and extension requests

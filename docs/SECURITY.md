@@ -459,6 +459,25 @@ const aiLimiter = rateLimit({
 
 ---
 
+## Phase 5 Verification Controls
+
+- Verification URLs are selected exclusively from a server-side registry of eight
+  demo keys. Client payloads cannot supply a URL or target hostname.
+- The internal snapshot endpoint requires `INTERNAL_DEMO_SECRET` plus a valid
+  owner ID.
+- Verification requests use `VERIFICATION_TIMEOUT_MS`, reject redirects,
+  enforce a 1MB response limit and validate the demo response schema.
+- Verification success is determined only by comparing the server-observed
+  configuration field with the immutable change condition.
+- A verification lock and closed-status checks prevent duplicate concurrent
+  closures.
+- Database verification evidence and audit entries are created only through
+  backend verification workflows.
+- Manual closure is explicitly classified as `closed_unverified` and restricted
+  to team-lead authorization.
+- Demo state is stored in `DemoServiceState` with a unique
+  `{ owner, serviceKey }` index.
+
 ## Reporting Security Issues
 
 Email security issues to: `security@putback.example.com`
