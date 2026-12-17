@@ -1,266 +1,65 @@
-# PutBack — Code0 Development Experience
+# PutBack — Code0 development experience
 
-## Project Information
-
-- **Project:** PutBack — Evidence-Based Infrastructure Change Management
-- **Developer:** Supraj U Shivajji
-- **Assessment:** Frigga Cloud Software Developer Intern
-- **Repository:** https://github.com/suprajushivajji/putback-mern
-- **AI Development Tool:** Code0 VS Code Extension by Frigga Cloud
-- **AI Provider:** OpenRouter
-- **Model Selection:** Auto (free)
+**Developer:** Supraj U Shivajji  
+**Assessment:** Frigga Cloud — Software Developer Intern  
+**Repository:** [suprajushivajji/putback-mern](https://github.com/suprajushivajji/putback-mern)  
+**Tool:** Frigga Code0 (CodeZero) VS Code extension  
+**Provider / model selection:** OpenRouter / Auto (free)
 
 ## Overview
 
-Code0 is used during the development of PutBack to assist with architecture planning, repository understanding, API design, implementation review, debugging, security analysis and testing.
+PutBack is a MERN application for recording temporary infrastructure changes and verifying that a configured baseline has been restored. Code0 contributed to repository understanding, architectural planning and API task decomposition. Antigravity was used for subsequent implementation, integration and testing, particularly after Code0's free-model quota was exhausted. Contributions are distinguished throughout this document.
 
-The development process combines Code0, Visual Studio Code and Antigravity.
+## Activity 1 — Architecture and development planning
 
-All AI-generated suggestions are subject to independent developer review and validation. AI-generated code is not considered correct until its behavior has been verified.
+**Date:** 16 December 2026  
+**Work item:** `6b228887ad5632a2415f2606`
 
-## Development Workflow
+**Problem:** Design a maintainable full-stack application with authentication, an immutable verification condition, expiry tracking, audit history and role-based actions rather than a generic CRUD application.
 
-Antigravity and VS Code are used for full-stack application implementation. Code0 is used for focused development activities and engineering reviews.
+**Prompt summary:** Inspect the repository and propose the MERN architecture, folder layout, Mongoose schemas, REST contracts, state transitions, authentication, security mitigations, testing strategy and a phased implementation plan. Create documentation after approval without implementing application code.
 
-Code0 is not an exclusive implementation requirement. Development may continue using other tools when Code0 or its AI provider is unavailable.
+**Code0 contribution:** Code0 indexed the repository, created an architecture plan and recorded its approval. The evidence screenshot shows the plan covering the MERN architecture, schemas, API contracts, verification engine, security and testing; Code0 explicitly reported documentation-only work.
 
-All contributions are attributed accurately to the tool that performed the work.
+**Verification / review:** The uploaded repository contains `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/SECURITY.md` and `PROJECT_CHECKLIST.md`. Its current implementation follows the principal decisions: React/Vite, Express, Mongoose, server-side JWT authorization, fixed HTTP verification targets and distinct verified/unverified closure statuses. The documentation and source files were cross-checked during this submission-preparation review; this is not a claim that the developer personally ran additional tests.
 
----
+**Developer's independent verification (complete before submission):** Open the architecture and API documents, trace a verification request from `client/src/api/operations.js` to `server/routes/changes.js`, `server/verification/engine.js` and `server/verification/targets.js`, and record the decisions personally checked. Add actual findings here.
 
-## Activity 1 — Application Architecture and Planning
+**Outcome:** An approved architecture and documentation baseline guided implementation. No application code was attributed to this Code0 activity.
 
-**Date:** 16 December 2026
+**Evidence:** [Architecture screenshot](code0-evidence/01-architecture.png)
 
-**Objective:**
+![Code0 architecture planning](code0-evidence/01-architecture.png)
 
-Plan a maintainable MERN stack architecture for temporary infrastructure change management and evidence-based revert verification.
+## Activity 2 — Change management API planning
 
-**Code0 Assistance:**
+**Date:** 16 December 2026  
+**Work item:** `6b228887ad5632a2415f2606`
 
-Code0 was used to initiate architecture planning covering:
+**Problem:** Break the change-management implementation into focused tasks while retaining validation, authorization and auditability.
 
-- MERN application structure
-- MongoDB schemas and relationships
-- REST API design
-- Authentication and authorization
-- Verification workflows
-- Security considerations
-- Testing strategy
-- Phased implementation planning
+**Prompt summary:** Inspect the models and middleware, plan change list/detail/create/update endpoints, services, expiry handling, permissions and audit records, and provide independently testable API behavior.
 
-**Independent Verification:**
+**Code0 contribution:** Code0 generated ten tasks covering the Change model, Zod validation, list/detail/create/update endpoints, extension and manual closure operations, service endpoints and audit endpoints. The screenshot records a free-model quota error (56 of 50 requests used) and the task panel at 0/10 at that moment. The later task note has three checked tasks, but the source archive does not establish their individual authorship or test results. Consequently, only API planning is claimed here; completed implementation is not attributed to Code0.
 
-[Record the architecture documents and design decisions personally reviewed.]
+**Verification / review:** The repository's task note and screenshot were inspected. The final application contains `server/models/Change.js`, `server/lib/change.validation.js`, `server/routes/changes.js`, `server/routes/services.js`, `server/routes/audit.js`, `server/routes/extensions.js`, and tests covering validation, lifecycle and authorization. These files show the resulting implementation, not proof that Code0 authored them. Earlier development logs identify Antigravity as the subsequent implementation tool.
 
-**Outcome:**
+**Developer's independent verification (complete before submission):** Inspect `server/routes/changes.js` and execute the change-related integration tests against the isolated test database, or independently test a valid create operation and rejection of an unauthorized status change. Record the actual command, result and any corrections here.
 
-[Record the actual planning output and resulting documentation.]
+**Outcome:** A ten-task API plan was produced. Free OpenRouter quota interrupted Code0 execution; development continued using Antigravity. No Code0 test execution or completed API implementation is claimed without supporting evidence.
 
-**Supporting Evidence:**
+**Evidence:** [API planning and quota screenshot](code0-evidence/02-api-planning.png)
 
-- docs/code0-evidence/01-architecture.png
+![Code0 API planning and quota limit](code0-evidence/02-api-planning.png)
 
-**Status:** Planning activity initiated. Final outcome subject to independent verification.
+## Implementation and testing attribution
 
----
+The source archive includes the working implementation, screenshots and documented Antigravity testing. `docs/TESTING.md` records a local deployment-package validation of 5 Jest suites and 36 passing tests, a successful production build, and an earlier client lint run with 0 errors and 14 warnings. These are recorded results, not tests rerun during this documentation review, and they are not attributed to Code0. The final automated Playwright run and live OpenRouter call were not recorded as completed in that testing document.
 
-## Activity 2 — Change Management API Planning
+Code0's quota interruption is documented rather than hidden. The application was designed to work without a paid AI provider, and the optional in-app AI assistant has deterministic fallback recommendations.
 
-**Date:** 16 December 2026
+## Summary and assessment status
 
-**Objective:**
+This document records the two Code0 activities supported by the available project records and screenshots. Code0 helped establish the architecture and break the API work into manageable tasks; Antigravity supported subsequent implementation and testing after the OpenRouter free-model quota was exhausted. The developer's independent verification entries above must be completed using actual observations before submission.
 
-Plan the implementation of change management REST APIs with validation, authorization and audit history.
-
-**Code0 Assistance:**
-
-Code0 generated a development plan containing ten tasks covering:
-
-- Change model and validation
-- Change listing
-- Change details
-- Change creation
-- Change updates
-- Extension operations
-- Closure operations
-- Infrastructure service listing
-- Infrastructure service details
-- Audit history endpoints
-
-**Code0 Work ID:**
-
-`6b228887ad5632a2415f2606`
-
-**Independent Verification:**
-
-The repository was inspected to identify the generated development plan and existing implementation files. The audit identified incomplete models, middleware and API implementation.
-
-[Add any additional review or verification personally completed.]
-
-**Outcome:**
-
-Code0 produced an API development plan. Full implementation and testing were interrupted because OpenRouter reached its daily free-model request limit.
-
-Code0's planning contribution is preserved. Subsequent implementation and testing were performed and verified by Antigravity and are attributed to Antigravity, not Code0.
-
-**Supporting Evidence:**
-
-- docs/code0-evidence/02-api-planning.png
-
-**Status:** API planning preserved; implementation and integration testing completed by Antigravity.
-
----
-
-## Activity 3 — Verification Engine and Security Review
-
-**Objective:**
-
-Use Code0 to review the HTTP-based revert verification engine.
-
-**Planned Review Areas:**
-
-- Verification target validation
-- Server-side request forgery protection
-- Request timeouts
-- Redirect rejection
-- Verification evidence
-- Failed and successful verification behavior
-- Concurrent state transitions
-
-**Actual Code0 Prompt:**
-
-[To be recorded.]
-
-**Code0 Assistance:**
-
-[To be recorded.]
-
-**Independent Verification:**
-
-[To be recorded.]
-
-**Outcome:**
-
-[To be recorded.]
-
-**Supporting Evidence:**
-
-[Add screenshot after completing the activity.]
-
-**Status:** Pending.
-
----
-
-## Activity 4 — Debugging and Code Quality Review
-
-**Objective:**
-
-Use Code0 to investigate a reproducible application issue or identify a meaningful code quality improvement.
-
-**Actual Code0 Prompt:**
-
-[To be recorded.]
-
-**Problem Identified:**
-
-[To be recorded.]
-
-**Code0 Assistance:**
-
-[To be recorded.]
-
-**Independent Verification:**
-
-[Record reproduction steps, code review and actual verification results.]
-
-**Outcome:**
-
-[To be recorded.]
-
-**Supporting Evidence:**
-
-[Add screenshot after completing the activity.]
-
-**Status:** Pending.
-
----
-
-## Activity 5 — Automated Testing and Validation
-
-**Objective:**
-
-Use Code0 to review or improve automated tests for important PutBack workflows.
-
-**Planned Review Areas:**
-
-- Authentication
-- Role-based authorization
-- Change creation
-- Failed verification
-- Successful verification
-- Invalid verification targets
-- Manual unverified closure
-- Audit history
-
-**Actual Code0 Prompt:**
-
-[To be recorded.]
-
-**Code0 Assistance:**
-
-[To be recorded.]
-
-**Independent Verification:**
-
-[Record test commands and actual execution results.]
-
-**Outcome:**
-
-[To be recorded.]
-
-**Supporting Evidence:**
-
-[Add screenshot after completing the activity.]
-
-**Status:** Pending.
-
----
-
-## Development Tool Contributions
-
-| Tool | Purpose |
-|---|---|
-| Code0 | Architecture planning, API planning and focused engineering reviews |
-| Antigravity | Application implementation, integration, debugging and testing |
-| Visual Studio Code | Code inspection, manual development and Code0 integration |
-| Git and GitHub | Version control and project documentation |
-| OpenRouter | Optional free-model AI assistance |
-
-## OpenRouter Usage Limitation
-
-During API development planning, OpenRouter reached its daily free-model request limit.
-
-Development continued using available development tools without purchasing API credits.
-
-This limitation did not change the requirement to complete and document genuine Code0 development activities.
-
-## Independent Developer Responsibility
-
-The developer is responsible for:
-
-- Understanding the application architecture.
-- Reviewing AI-generated code.
-- Verifying MongoDB persistence.
-- Testing REST API behavior.
-- Reviewing authentication and authorization.
-- Confirming verification-engine correctness.
-- Executing automated tests.
-- Documenting actual limitations and results.
-
-## Final Assessment Summary
-
-Code0 Activity 2 preserves genuine API planning evidence and correctly notes that implementation
-was interrupted by the free-model daily limit. The full-stack implementation, seed, integration
-tests, linting and production build were completed by Antigravity. Activities 3-5 remain pending
-until Code0 free usage becomes available and can be completed with verifiable prompts and evidence.
+The assessment requests 3–5 Code0 development activities. The two recorded activities do not yet meet that minimum; no additional activity is claimed without evidence.

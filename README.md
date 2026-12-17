@@ -117,3 +117,33 @@ models. Provider usage is capped at five requests per user per UTC day and
 is advisory: it cannot change infrastructure, approve extensions, modify
 permissions, or determine verification success. No live OpenRouter requests
 were made as part of this implementation or validation.
+
+## AI-Assisted Development — Code0
+
+Frigga Cloud's Code0 VS Code extension was used during the development of PutBack for:
+
+1. **Application Architecture and Planning** — MERN architecture, database schemas, API design and development planning.
+2. **Change Management API Planning** — Task decomposition, API structure, validation and authorization planning.
+
+Code0 was configured with OpenRouter's free-model provider. Further implementation continued using Antigravity after the daily free-model limit was reached.
+
+Detailed contributions, independent verification and supporting screenshots are available in [Code0 Development Documentation](docs/CODE0_USAGE.md).
+
+### Code0 Evidence
+
+**Activity 1 — Architecture Planning**
+
+![Architecture Planning](docs/code0-evidence/01-architecture.png)
+
+**Activity 2 — API Development Planning**
+
+![API Planning](docs/code0-evidence/02-api-planning.png)
+
+## Project Links
+
+- **Live Application:** https://putback-mern.embarko.app
+- **GitHub Repository:** https://github.com/suprajushivajji/putback-mern
+- **Code0 Development Experience:** [View Documentation](docs/CODE0_USAGE.md)
+- **Application Screenshots:** [View Screenshots](docs/screenshots/)
+- **Testing Documentation:** [View Test Results](docs/TESTING.md)
+- **Application Architecture:** [View Architecture](docs/ARCHITECTURE.md)
